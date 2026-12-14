@@ -8,6 +8,11 @@ et le projet respecte le [Versionnage sémantique](https://semver.org/lang/fr/) 
 
 ## [Non publié]
 
+## [0.12.3] - 2026-12-14
+
+### Modifié
+- Kit Rusty Suite v0.26.0.
+
 ## [0.12.2] - 2026-12-04
 
 ### Modifié
