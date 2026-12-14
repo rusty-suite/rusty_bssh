@@ -8,6 +8,9 @@ et le projet respecte le [Versionnage sémantique](https://semver.org/lang/fr/) 
 
 ## [Non publié]
 
+### Corrigé
+- Connexion : un serveur DNS trop lent est signalé comme un problème de nom (« DNS ») et non plus comme un délai dépassé de la machine visée. Le délai de connexion est mesuré séparément pour la résolution du nom et pour la connexion TCP.
+
 ## [0.12.3] - 2026-12-14
 
 ### Modifié
