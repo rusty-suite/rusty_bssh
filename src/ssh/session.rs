@@ -826,9 +826,7 @@ pub(crate) async fn establish(
     });
 
     let limit = Duration::from_secs(profile.connection_timeout_secs.max(1));
-    let stream = timeout(limit, connect_tcp(&tgt.host, tgt.port))
-        .await
-        .map_err(|_| ConnectStep::Timeout)??;
+    let stream = connect_tcp(&tgt.host, tgt.port, limit).await?;
     log::info!("TCP établi → {addr_label}");
 
     let rejection = Arc::new(Mutex::new(None));
@@ -861,15 +859,25 @@ pub(crate) async fn establish(
     Ok(session)
 }
 
-/// Résout le nom puis tente chaque adresse (IPv6 et IPv4) jusqu'à la première qui répond.
-async fn connect_tcp(host: &str, port: u16) -> Result<tokio::net::TcpStream> {
-    let addrs: Vec<std::net::SocketAddr> = tokio::net::lookup_host((host, port))
+/// Résout le nom puis tente chaque adresse (IPv6 et IPv4) jusqu'à la première qui répond,
+/// le tout en `limit` au plus. Un délai dépassé pendant la résolution est un problème de
+/// nom (`Dns` : serveur DNS lent ou injoignable), pas de la machine visée (`Timeout`).
+async fn connect_tcp(host: &str, port: u16, limit: Duration) -> Result<tokio::net::TcpStream> {
+    let started = std::time::Instant::now();
+    let addrs: Vec<std::net::SocketAddr> = timeout(limit, tokio::net::lookup_host((host, port)))
         .await
+        .map_err(|_| anyhow::anyhow!("résolution du nom trop longue").context(ConnectStep::Dns))?
         .map_err(|e| anyhow::Error::new(e).context(ConnectStep::Dns))?
         .collect();
     if addrs.is_empty() {
         return Err(ConnectStep::Dns.into());
     }
+    let remaining = limit.saturating_sub(started.elapsed());
+    timeout(remaining, connect_addrs(addrs)).await.map_err(|_| ConnectStep::Timeout)?
+}
+
+/// Tente chaque adresse résolue jusqu'à la première qui répond.
+async fn connect_addrs(addrs: Vec<std::net::SocketAddr>) -> Result<tokio::net::TcpStream> {
     let mut last: Option<std::io::Error> = None;
     for addr in addrs {
         match tokio::net::TcpStream::connect(addr).await {
