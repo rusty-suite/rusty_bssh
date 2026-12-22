@@ -8,6 +8,8 @@ et le projet respecte le [Versionnage sémantique](https://semver.org/lang/fr/) 
 
 ## [Non publié]
 
+## [0.12.5] - 2026-12-22
+
 ### Modifié
 - Textes unifiés avec le reste de la suite : clés `section.cle` lues par la langue du kit (`lang.t("…")`), fichiers de langue en sections ; la structure de textes en double disparaît. Aucun texte ne change (2 219 textes des 7 langues vérifiés identiques). Test ajouté : chaque clé utilisée dans le code existe en anglais.
 
