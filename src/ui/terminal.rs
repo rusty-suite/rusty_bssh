@@ -10,6 +10,7 @@ use crate::i18n::Lang;
 use crate::ui::keys;
 use egui::{Align2, Color32, FontId, Key, Pos2, Rect, Sense, Ui, Vec2};
 use std::collections::VecDeque;
+use crate::i18n::LangExt;
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
 
@@ -33,7 +34,7 @@ const DEFAULT_BG: Color32 = Color32::from_rgb(20, 20, 30);
 const SELECTION_BG: Color32 = Color32::from_rgb(60, 90, 160);
 
 /// Préréglages de taille de police : identifiant stable (stocké dans la config)
-/// et taille en points. Le libellé affiché vient de `Lang::font_preset_label`.
+/// et taille en points. Le libellé affiché vient de `LangExt::font_preset_label`.
 pub const FONT_PRESETS: &[(&str, f32)] = &[
     ("tiny",         9.0),
     ("small",       11.0),
@@ -609,7 +610,7 @@ pub fn render(state: &mut TerminalState, ui: &mut Ui, modal_open: bool, lang: &L
                 }
                 let cl_look = look_of(cl, is_selected(r, k));
                 let pos = Pos2::new(origin.x + k as f32 * cell_w, y);
-                draw_glyph(&painter, pos, &cl.contents(), &font, cl_look.fg, cl_look.bold);
+                draw_glyph(&painter, pos, cl.contents(), &font, cl_look.fg, cl_look.bold);
                 if cl_look.underline {
                     let width = if cl.is_wide() { 2.0 } else { 1.0 } * cell_w;
                     let y_u = y + cell_h - 1.0;
@@ -636,7 +637,7 @@ pub fn render(state: &mut TerminalState, ui: &mut Ui, modal_open: bool, lang: &L
             let cur = if wide { Rect::from_min_size(cur.min, Vec2::new(2.0 * cell_w, cell_h)) } else { cur };
             painter.rect_filled(cur, 0.0, CURSOR_COLOR);
             if let Some(cell) = cell {
-                draw_glyph(&painter, cur.min, &cell.contents(), &font, DEFAULT_BG, cell.bold());
+                draw_glyph(&painter, cur.min, cell.contents(), &font, DEFAULT_BG, cell.bold());
             }
         } else {
             painter.rect_stroke(cur, 0.0, (1.0, Color32::from_white_alpha(120)), egui::StrokeKind::Inside);
@@ -648,12 +649,12 @@ pub fn render(state: &mut TerminalState, ui: &mut Ui, modal_open: bool, lang: &L
     let mut menu_copy = false;
     let mut menu_paste = false;
     resp.context_menu(|ui| {
-        let copy = ui.add_enabled(has_selection, egui::Button::new(&lang.term_copy)).on_disabled_hover_text(&lang.term_copy_hint);
+        let copy = ui.add_enabled(has_selection, egui::Button::new(lang.t("term.copy"))).on_disabled_hover_text(lang.t("term.copy_hint"));
         if copy.clicked() {
             menu_copy = true;
             ui.close_menu();
         }
-        if ui.button(&lang.term_paste).clicked() {
+        if ui.button(lang.t("term.paste")).clicked() {
             menu_paste = true;
             ui.close_menu();
         }
@@ -718,7 +719,7 @@ fn history_helper(state: &mut TerminalState, ui: &mut Ui, rect: Rect, lang: &Lan
         .show(ui.ctx(), |ui| {
             egui::Frame::popup(ui.style()).show(ui, |ui| {
                 ui.set_width((rect.width() - 24.0).clamp(240.0, 640.0));
-                ui.label(egui::RichText::new(Lang::fmt(&lang.term_history, &[
+                ui.label(egui::RichText::new(crate::i18n::fmt(&lang.t("term.history"), &[
                     ("i", &hist.len().min(1).to_string()),
                     ("n", &hist.len().to_string()),
                 ])).small().weak());
@@ -758,19 +759,19 @@ fn history_helper(state: &mut TerminalState, ui: &mut Ui, rect: Rect, lang: &Lan
 fn upload_popup(state: &mut TerminalState, ui: &mut Ui, lang: &Lang) {
     let Some(pending) = &mut state.dropped_file else { return };
     let (mut confirmed, mut cancelled) = (false, false);
-    egui::Window::new(&lang.term_upload_title)
+    egui::Window::new(lang.t("term.upload_title"))
         .collapsible(false)
         .resizable(false)
         .anchor(Align2::CENTER_CENTER, [0.0, 0.0])
         .show(ui.ctx(), |ui| {
             egui::Grid::new("upload_grid").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
-                ui.strong(&lang.term_upload_file);
+                ui.strong(lang.t("term.upload_file"));
                 ui.label(&pending.filename);
                 ui.end_row();
-                ui.strong(&lang.term_upload_size);
+                ui.strong(lang.t("term.upload_size"));
                 ui.label(lang.format_size(pending.content.len() as u64));
                 ui.end_row();
-                ui.strong(&lang.term_upload_dest);
+                ui.strong(lang.t("term.upload_dest"));
                 ui.text_edit_singleline(&mut pending.remote_path);
                 ui.end_row();
             });
@@ -778,8 +779,8 @@ fn upload_popup(state: &mut TerminalState, ui: &mut Ui, lang: &Lang) {
             ui.separator();
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                if ui.button(&lang.term_upload_btn).clicked() { confirmed = true; }
-                if ui.button(&lang.dlg_cancel_btn).clicked() { cancelled = true; }
+                if ui.button(lang.t("term.upload_btn")).clicked() { confirmed = true; }
+                if ui.button(lang.t("dlg.cancel_btn")).clicked() { cancelled = true; }
             });
         });
     if confirmed {

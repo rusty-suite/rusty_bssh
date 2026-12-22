@@ -1,0 +1,1084 @@
+format: 1
+name: "Rusty Bssh"
+description: "Multi-tab SSH client with SFTP explorer, network scanner and encrypted vault"
+style:
+  name: "Rusty Suite"
+  colors:
+    window: "#0b1120"
+    panel: "#111827"
+    raised: "#1a2333"
+    border: "#263042"
+    text: "#f1f5f9"
+    text_muted: "#7f8ba0"
+    primary: "#f97316"
+    on_primary: "#ffffff"
+    accent: "#14b8a6"
+    success: "#22c55e"
+    warning: "#eab308"
+    danger: "#ef4444"
+  radius: 6.0
+  font_size: 14.0
+groups:
+  - name: "Screens"
+    color: "#60a5fa"
+  - name: "Dialogs"
+    color: "#fbbf24"
+pages:
+  - id: "main"
+    title: "Main window"
+    width: 1200.0
+    height: 720.0
+    notes: "From src/app.rs (update): 16 components in code order; panels placed where the code puts them. Sizes are approximate."
+    group: "Screens"
+    elements:
+      - id: "header"
+        kind: "header"
+        x: 0.0
+        y: 0.0
+        w: 1200.0
+        h: 56.0
+        text: "Rusty Bssh"
+      - id: "toolbar"
+        kind: "toolbar"
+        x: 0.0
+        y: 56.0
+        w: 1200.0
+        h: 44.0
+        text: "Main window"
+      - id: "status"
+        kind: "status_bar"
+        x: 0.0
+        y: 694.0
+        w: 1200.0
+        h: 26.0
+        text: "Ready"
+      - id: "window_title"
+        kind: "icon_button"
+        x: 284.0
+        y: 112.0
+        w: 32.0
+        h: 32.0
+        action: "Snippets / Macros"
+      - id: "files_hint"
+        kind: "icon_button"
+        x: 284.0
+        y: 152.0
+        w: 32.0
+        h: 32.0
+        action: "Folder view (Ctrl+Shift+E)"
+      - id: "scanner_hint"
+        kind: "icon_button"
+        x: 284.0
+        y: 192.0
+        w: 32.0
+        h: 32.0
+        action: "SSH network scan (Ctrl+Shift+N)"
+      - id: "title"
+        kind: "heading"
+        x: 12.0
+        y: 112.0
+        w: 236.0
+        h: 28.0
+        text: "SSH Profiles"
+      - id: "new_connection"
+        kind: "button"
+        x: 12.0
+        y: 146.0
+        w: 133.0
+        h: 32.0
+        text: "New connection"
+        variant: "secondary"
+      - id: "open_btn"
+        kind: "button"
+        x: 12.0
+        y: 186.0
+        w: 156.0
+        h: 32.0
+        text: "Serial port (COM)"
+        variant: "secondary"
+      - id: "connect"
+        kind: "button"
+        x: 12.0
+        y: 226.0
+        w: 96.0
+        h: 32.0
+        text: "Connect"
+        variant: "secondary"
+      - id: "edit_hint"
+        kind: "button"
+        x: 116.0
+        y: 226.0
+        w: 96.0
+        h: 32.0
+        text: "Edit"
+        variant: "secondary"
+      - id: "title_2"
+        kind: "heading"
+        x: 284.0
+        y: 240.0
+        w: 892.0
+        h: 28.0
+        text: "Welcome to Rusty BSSH"
+      - id: "table"
+        kind: "table"
+        x: 284.0
+        y: 274.0
+        w: 892.0
+        h: 150.0
+        items:
+          - "Name"
+          - "Value"
+      - id: "monitor"
+        kind: "heading"
+        x: 284.0
+        y: 432.0
+        w: 892.0
+        h: 28.0
+        text: "System monitor"
+      - id: "refresh"
+        kind: "text"
+        x: 284.0
+        y: 466.0
+        w: 892.0
+        h: 20.0
+        text: "Refresh:"
+        variant: "body"
+      - id: "select"
+        kind: "select"
+        x: 284.0
+        y: 492.0
+        w: 240.0
+        h: 32.0
+        items:
+          - "…"
+      - id: "progress"
+        kind: "progress"
+        x: 284.0
+        y: 532.0
+        w: 360.0
+        h: 12.0
+        value: 0.4
+      - id: "paste"
+        kind: "button"
+        x: 284.0
+        y: 554.0
+        w: 96.0
+        h: 32.0
+        text: "Paste"
+        variant: "secondary"
+      - id: "reconnect"
+        kind: "button"
+        x: 284.0
+        y: 602.0
+        w: 96.0
+        h: 32.0
+        text: "Reconnect"
+        variant: "secondary"
+  - id: "dialog_scan_connect_grid"
+    title: "Dialog: Scan connect grid"
+    width: 520.0
+    height: 616.0
+    notes: "Dialog window (rusty_ui::dialog)."
+    group: "Dialogs"
+    elements:
+      - id: "dialog"
+        kind: "dialog"
+        x: 0.0
+        y: 0.0
+        w: 520.0
+        h: 616.0
+        text: "Scan connect grid"
+        items:
+          - "OK"
+      - id: "table"
+        kind: "table"
+        x: 24.0
+        y: 64.0
+        w: 472.0
+        h: 150.0
+        items:
+          - "Name"
+          - "Value"
+      - id: "field_user"
+        kind: "text"
+        x: 24.0
+        y: 222.0
+        w: 472.0
+        h: 20.0
+        text: "User:"
+        variant: "body"
+      - id: "field_auth"
+        kind: "text"
+        x: 24.0
+        y: 248.0
+        w: 472.0
+        h: 20.0
+        text: "Authentication:"
+        variant: "body"
+      - id: "select"
+        kind: "select"
+        x: 24.0
+        y: 274.0
+        w: 240.0
+        h: 32.0
+        items:
+          - "…"
+      - id: "field_password"
+        kind: "text"
+        x: 24.0
+        y: 314.0
+        w: 472.0
+        h: 20.0
+        text: "Password:"
+        variant: "body"
+      - id: "text_field"
+        kind: "text_field"
+        x: 24.0
+        y: 340.0
+        w: 360.0
+        h: 32.0
+      - id: "text_field_2"
+        kind: "text_field"
+        x: 24.0
+        y: 380.0
+        w: 360.0
+        h: 32.0
+      - id: "field_vault"
+        kind: "text"
+        x: 24.0
+        y: 420.0
+        w: 472.0
+        h: 20.0
+        text: "Vault:"
+        variant: "body"
+      - id: "text_field_3"
+        kind: "text_field"
+        x: 24.0
+        y: 446.0
+        w: 360.0
+        h: 32.0
+      - id: "field_keyfile"
+        kind: "text"
+        x: 24.0
+        y: 486.0
+        w: 472.0
+        h: 20.0
+        text: "Key file:"
+        variant: "body"
+      - id: "connect"
+        kind: "button"
+        x: 24.0
+        y: 512.0
+        w: 96.0
+        h: 32.0
+        text: "Connect"
+        variant: "secondary"
+      - id: "cancel_btn"
+        kind: "button"
+        x: 128.0
+        y: 512.0
+        w: 96.0
+        h: 32.0
+        text: "Cancel"
+        variant: "secondary"
+  - id: "dialog_telnet_dialog_grid"
+    title: "Dialog: Host:"
+    width: 520.0
+    height: 418.0
+    notes: "Dialog window (rusty_ui::dialog)."
+    group: "Dialogs"
+    elements:
+      - id: "dialog"
+        kind: "dialog"
+        x: 0.0
+        y: 0.0
+        w: 520.0
+        h: 418.0
+        text: "Host:"
+        items:
+          - "OK"
+      - id: "table"
+        kind: "table"
+        x: 24.0
+        y: 64.0
+        w: 472.0
+        h: 150.0
+        items:
+          - "Name"
+          - "Value"
+      - id: "field_host"
+        kind: "text"
+        x: 24.0
+        y: 222.0
+        w: 472.0
+        h: 20.0
+        text: "Host:"
+        variant: "body"
+      - id: "field_port"
+        kind: "text"
+        x: 24.0
+        y: 248.0
+        w: 472.0
+        h: 20.0
+        text: "Port:"
+        variant: "body"
+      - id: "text_field"
+        kind: "text_field"
+        x: 24.0
+        y: 274.0
+        w: 360.0
+        h: 32.0
+      - id: "cancel_btn"
+        kind: "button"
+        x: 24.0
+        y: 314.0
+        w: 96.0
+        h: 32.0
+        text: "Cancel"
+        variant: "secondary"
+  - id: "dialog_serial_dialog_grid"
+    title: "Dialog: Port"
+    width: 520.0
+    height: 761.0
+    notes: "Dialog window (rusty_ui::dialog)."
+    group: "Dialogs"
+    elements:
+      - id: "dialog"
+        kind: "dialog"
+        x: 0.0
+        y: 0.0
+        w: 520.0
+        h: 761.0
+        text: "Port"
+        items:
+          - "OK"
+      - id: "table"
+        kind: "table"
+        x: 24.0
+        y: 64.0
+        w: 472.0
+        h: 150.0
+        items:
+          - "Name"
+          - "Value"
+      - id: "port"
+        kind: "text"
+        x: 24.0
+        y: 222.0
+        w: 472.0
+        h: 20.0
+        text: "Port"
+        variant: "body"
+      - id: "text_field"
+        kind: "text_field"
+        x: 24.0
+        y: 248.0
+        w: 360.0
+        h: 32.0
+      - id: "select"
+        kind: "select"
+        x: 24.0
+        y: 288.0
+        w: 240.0
+        h: 32.0
+        items:
+          - "…"
+      - id: "no_port"
+        kind: "text"
+        x: 24.0
+        y: 328.0
+        w: 472.0
+        h: 17.0
+        text: "No serial port detected: plug in the adapter, then refresh."
+        variant: "caption"
+      - id: "baud"
+        kind: "text"
+        x: 24.0
+        y: 351.0
+        w: 472.0
+        h: 20.0
+        text: "Speed (baud)"
+        variant: "body"
+      - id: "text_field_2"
+        kind: "text_field"
+        x: 24.0
+        y: 377.0
+        w: 360.0
+        h: 32.0
+      - id: "select_2"
+        kind: "select"
+        x: 24.0
+        y: 417.0
+        w: 240.0
+        h: 32.0
+        items:
+          - "…"
+      - id: "data_bits"
+        kind: "text"
+        x: 24.0
+        y: 457.0
+        w: 472.0
+        h: 20.0
+        text: "Data bits"
+        variant: "body"
+      - id: "parity"
+        kind: "text"
+        x: 24.0
+        y: 483.0
+        w: 472.0
+        h: 20.0
+        text: "Parity"
+        variant: "body"
+      - id: "stop_bits"
+        kind: "text"
+        x: 24.0
+        y: 509.0
+        w: 472.0
+        h: 20.0
+        text: "Stop bits"
+        variant: "body"
+      - id: "flow"
+        kind: "text"
+        x: 24.0
+        y: 535.0
+        w: 472.0
+        h: 20.0
+        text: "Flow control"
+        variant: "body"
+      - id: "enter"
+        kind: "text"
+        x: 24.0
+        y: 561.0
+        w: 472.0
+        h: 20.0
+        text: "Enter key sends"
+        variant: "body"
+      - id: "echo"
+        kind: "checkbox"
+        x: 24.0
+        y: 587.0
+        w: 472.0
+        h: 24.0
+        text: "Local echo"
+      - id: "default_hint"
+        kind: "text"
+        x: 24.0
+        y: 617.0
+        w: 472.0
+        h: 34.0
+        text: "9600 8N1 without flow control suits most consoles (Cisco, HP, Ubiquiti…)."
+        variant: "caption"
+      - id: "connect"
+        kind: "button"
+        x: 24.0
+        y: 657.0
+        w: 96.0
+        h: 32.0
+        text: "Connect"
+        variant: "secondary"
+      - id: "cancel_btn"
+        kind: "button"
+        x: 128.0
+        y: 657.0
+        w: 96.0
+        h: 32.0
+        text: "Cancel"
+        variant: "secondary"
+  - id: "dialog_topbar_prefs"
+    title: "Dialog: Preferences"
+    width: 520.0
+    height: 576.0
+    notes: "Dialog window (rusty_ui::dialog)."
+    group: "Dialogs"
+    elements:
+      - id: "dialog"
+        kind: "dialog"
+        x: 0.0
+        y: 0.0
+        w: 520.0
+        h: 576.0
+        text: "Preferences"
+        items:
+          - "OK"
+      - id: "font"
+        kind: "heading"
+        x: 24.0
+        y: 64.0
+        w: 472.0
+        h: 28.0
+        text: "Terminal font"
+      - id: "preset"
+        kind: "text"
+        x: 24.0
+        y: 98.0
+        w: 472.0
+        h: 20.0
+        text: "Preset:"
+        variant: "body"
+      - id: "custom_size"
+        kind: "text"
+        x: 24.0
+        y: 124.0
+        w: 472.0
+        h: 20.0
+        text: "Custom size:"
+        variant: "body"
+      - id: "network"
+        kind: "heading"
+        x: 24.0
+        y: 150.0
+        w: 472.0
+        h: 28.0
+        text: "Network - defaults"
+      - id: "network_hint"
+        kind: "text"
+        x: 24.0
+        y: 184.0
+        w: 472.0
+        h: 20.0
+        text: "These values pre-fill the network scanner at startup."
+        variant: "body"
+      - id: "table"
+        kind: "table"
+        x: 24.0
+        y: 210.0
+        w: 472.0
+        h: 150.0
+        items:
+          - "Name"
+          - "Value"
+      - id: "default_cidr"
+        kind: "text"
+        x: 24.0
+        y: 368.0
+        w: 472.0
+        h: 20.0
+        text: "Default CIDR range:"
+        variant: "body"
+      - id: "ssh_port"
+        kind: "text"
+        x: 24.0
+        y: 394.0
+        w: 472.0
+        h: 20.0
+        text: "SSH port:"
+        variant: "body"
+      - id: "timeout"
+        kind: "text"
+        x: 24.0
+        y: 420.0
+        w: 472.0
+        h: 20.0
+        text: "Timeout (ms):"
+        variant: "body"
+      - id: "concurrency"
+        kind: "text"
+        x: 24.0
+        y: 446.0
+        w: 472.0
+        h: 20.0
+        text: "Parallelism:"
+        variant: "body"
+      - id: "save"
+        kind: "button"
+        x: 24.0
+        y: 472.0
+        w: 148.0
+        h: 32.0
+        text: "Save preferences"
+        variant: "secondary"
+  - id: "dialog_snip_window_title"
+    title: "Dialog: Snippets / Macros"
+    width: 520.0
+    height: 240.0
+    notes: "Dialog window (rusty_ui::dialog)."
+    group: "Dialogs"
+    elements:
+      - id: "dialog"
+        kind: "dialog"
+        x: 0.0
+        y: 0.0
+        w: 520.0
+        h: 240.0
+        text: "Snippets / Macros"
+        items:
+          - "OK"
+      - id: "snippets"
+        kind: "heading"
+        x: 24.0
+        y: 64.0
+        w: 472.0
+        h: 28.0
+        text: "Snippets"
+      - id: "new"
+        kind: "button"
+        x: 24.0
+        y: 98.0
+        w: 96.0
+        h: 32.0
+        text: "+ New"
+        variant: "secondary"
+      - id: "send"
+        kind: "button"
+        x: 128.0
+        y: 98.0
+        w: 163.0
+        h: 32.0
+        text: "> Send to terminal"
+        variant: "secondary"
+  - id: "dialog_scan_window_title"
+    title: "Dialog: SSH network scan"
+    width: 520.0
+    height: 240.0
+    notes: "Dialog window (rusty_ui::dialog)."
+    group: "Dialogs"
+    elements:
+      - id: "dialog"
+        kind: "dialog"
+        x: 0.0
+        y: 0.0
+        w: 520.0
+        h: 240.0
+        text: "SSH network scan"
+        items:
+          - "OK"
+      - id: "window_title"
+        kind: "heading"
+        x: 24.0
+        y: 64.0
+        w: 472.0
+        h: 28.0
+        text: "SSH network scan"
+      - id: "progress"
+        kind: "progress"
+        x: 24.0
+        y: 98.0
+        w: 360.0
+        h: 12.0
+        value: 0.4
+      - id: "no_results_hint"
+        kind: "text"
+        x: 24.0
+        y: 120.0
+        w: 472.0
+        h: 20.0
+        text: "Configure the range and press Scan."
+        variant: "body"
+  - id: "dialog_hostkey_title"
+    title: "Dialog: Unknown host"
+    width: 520.0
+    height: 240.0
+    notes: "Dialog window (rusty_ui::dialog)."
+    group: "Dialogs"
+    elements:
+      - id: "dialog"
+        kind: "dialog"
+        x: 0.0
+        y: 0.0
+        w: 520.0
+        h: 240.0
+        text: "Unknown host"
+        items:
+          - "OK"
+      - id: "trust"
+        kind: "button"
+        x: 24.0
+        y: 64.0
+        w: 156.0
+        h: 32.0
+        text: "Trust and connect"
+        variant: "secondary"
+      - id: "cancel_btn"
+        kind: "button"
+        x: 188.0
+        y: 64.0
+        w: 96.0
+        h: 32.0
+        text: "Cancel"
+        variant: "secondary"
+  - id: "dialog_fe_conflict_title"
+    title: "Dialog: Files already exist"
+    width: 520.0
+    height: 240.0
+    notes: "Dialog window (rusty_ui::dialog)."
+    group: "Dialogs"
+    elements:
+      - id: "dialog"
+        kind: "dialog"
+        x: 0.0
+        y: 0.0
+        w: 520.0
+        h: 240.0
+        text: "Files already exist"
+        items:
+          - "OK"
+      - id: "conflict_overwrite"
+        kind: "button"
+        x: 24.0
+        y: 64.0
+        w: 96.0
+        h: 32.0
+        text: "Overwrite"
+        variant: "secondary"
+      - id: "conflict_skip"
+        kind: "button"
+        x: 128.0
+        y: 64.0
+        w: 126.0
+        h: 32.0
+        text: "Skip existing"
+        variant: "secondary"
+      - id: "conflict_cancel"
+        kind: "button"
+        x: 262.0
+        y: 64.0
+        w: 96.0
+        h: 32.0
+        text: "Cancel"
+        variant: "secondary"
+  - id: "dialog_profile_grid"
+    title: "Dialog: Profile grid"
+    width: 520.0
+    height: 1052.0
+    notes: "Dialog window (rusty_ui::dialog)."
+    group: "Dialogs"
+    elements:
+      - id: "dialog"
+        kind: "dialog"
+        x: 0.0
+        y: 0.0
+        w: 520.0
+        h: 1052.0
+        text: "Profile grid"
+        items:
+          - "OK"
+      - id: "vault_key_label"
+        kind: "text"
+        x: 24.0
+        y: 64.0
+        w: 472.0
+        h: 20.0
+        text: "Vault key:"
+        variant: "body"
+      - id: "text_field"
+        kind: "text_field"
+        x: 24.0
+        y: 90.0
+        w: 360.0
+        h: 32.0
+      - id: "cancel_btn"
+        kind: "button"
+        x: 24.0
+        y: 130.0
+        w: 96.0
+        h: 32.0
+        text: "Cancel"
+        variant: "secondary"
+      - id: "table"
+        kind: "table"
+        x: 24.0
+        y: 170.0
+        w: 472.0
+        h: 150.0
+        items:
+          - "Name"
+          - "Value"
+      - id: "field_name"
+        kind: "text"
+        x: 24.0
+        y: 328.0
+        w: 472.0
+        h: 20.0
+        text: "Name:"
+        variant: "body"
+      - id: "field_host"
+        kind: "text"
+        x: 24.0
+        y: 354.0
+        w: 472.0
+        h: 20.0
+        text: "Host:"
+        variant: "body"
+      - id: "text_field_2"
+        kind: "text_field"
+        x: 24.0
+        y: 380.0
+        w: 360.0
+        h: 32.0
+      - id: "field_port"
+        kind: "text"
+        x: 24.0
+        y: 420.0
+        w: 472.0
+        h: 20.0
+        text: "Port:"
+        variant: "body"
+      - id: "text_field_3"
+        kind: "text_field"
+        x: 24.0
+        y: 446.0
+        w: 360.0
+        h: 32.0
+      - id: "field_user"
+        kind: "text"
+        x: 24.0
+        y: 486.0
+        w: 472.0
+        h: 20.0
+        text: "User:"
+        variant: "body"
+      - id: "text_field_4"
+        kind: "text_field"
+        x: 24.0
+        y: 512.0
+        w: 360.0
+        h: 32.0
+      - id: "field_auth"
+        kind: "text"
+        x: 24.0
+        y: 552.0
+        w: 472.0
+        h: 20.0
+        text: "Authentication:"
+        variant: "body"
+      - id: "select"
+        kind: "select"
+        x: 24.0
+        y: 578.0
+        w: 240.0
+        h: 32.0
+        items:
+          - "…"
+      - id: "pw_clear"
+        kind: "button"
+        x: 24.0
+        y: 618.0
+        w: 96.0
+        h: 32.0
+        text: "Clear"
+        variant: "secondary"
+      - id: "text_field_5"
+        kind: "text_field"
+        x: 24.0
+        y: 658.0
+        w: 360.0
+        h: 32.0
+      - id: "field_vault"
+        kind: "text"
+        x: 24.0
+        y: 698.0
+        w: 472.0
+        h: 20.0
+        text: "Vault:"
+        variant: "body"
+      - id: "text_field_6"
+        kind: "text_field"
+        x: 24.0
+        y: 724.0
+        w: 360.0
+        h: 32.0
+      - id: "text_field_7"
+        kind: "text_field"
+        x: 24.0
+        y: 764.0
+        w: 360.0
+        h: 32.0
+      - id: "field_keyfile"
+        kind: "text"
+        x: 24.0
+        y: 804.0
+        w: 472.0
+        h: 20.0
+        text: "Key file:"
+        variant: "body"
+      - id: "browse_btn"
+        kind: "button"
+        x: 24.0
+        y: 830.0
+        w: 96.0
+        h: 32.0
+        text: "…"
+        variant: "secondary"
+      - id: "field_tags"
+        kind: "text"
+        x: 24.0
+        y: 870.0
+        w: 472.0
+        h: 20.0
+        text: "Tags:"
+        variant: "body"
+      - id: "field_jump"
+        kind: "text"
+        x: 24.0
+        y: 896.0
+        w: 472.0
+        h: 20.0
+        text: "Jump host:"
+        variant: "body"
+      - id: "field_timeout"
+        kind: "text"
+        x: 24.0
+        y: 922.0
+        w: 472.0
+        h: 20.0
+        text: "Timeout (s):"
+        variant: "body"
+      - id: "save_btn"
+        kind: "button"
+        x: 24.0
+        y: 948.0
+        w: 96.0
+        h: 32.0
+        text: "Save"
+        variant: "secondary"
+      - id: "connect_btn"
+        kind: "button"
+        x: 128.0
+        y: 948.0
+        w: 96.0
+        h: 32.0
+        text: "Connect"
+        variant: "secondary"
+      - id: "cancel_btn_2"
+        kind: "button"
+        x: 232.0
+        y: 948.0
+        w: 96.0
+        h: 32.0
+        text: "Cancel"
+        variant: "secondary"
+  - id: "dialog_snippet_edit_grid"
+    title: "Dialog: Snippet edit grid"
+    width: 520.0
+    height: 590.0
+    notes: "Dialog window (rusty_ui::dialog)."
+    group: "Dialogs"
+    elements:
+      - id: "dialog"
+        kind: "dialog"
+        x: 0.0
+        y: 0.0
+        w: 520.0
+        h: 590.0
+        text: "Snippet edit grid"
+        items:
+          - "OK"
+      - id: "table"
+        kind: "table"
+        x: 24.0
+        y: 64.0
+        w: 472.0
+        h: 150.0
+        items:
+          - "Name"
+          - "Value"
+      - id: "field_name"
+        kind: "text"
+        x: 24.0
+        y: 222.0
+        w: 472.0
+        h: 20.0
+        text: "Name:"
+        variant: "body"
+      - id: "command"
+        kind: "text"
+        x: 24.0
+        y: 248.0
+        w: 472.0
+        h: 20.0
+        text: "Command:"
+        variant: "body"
+      - id: "text_area"
+        kind: "text_area"
+        x: 24.0
+        y: 274.0
+        w: 472.0
+        h: 96.0
+      - id: "description"
+        kind: "text"
+        x: 24.0
+        y: 378.0
+        w: 472.0
+        h: 20.0
+        text: "Description:"
+        variant: "body"
+      - id: "field_tags"
+        kind: "text"
+        x: 24.0
+        y: 404.0
+        w: 472.0
+        h: 20.0
+        text: "Tags:"
+        variant: "body"
+      - id: "pin_label"
+        kind: "text"
+        x: 24.0
+        y: 430.0
+        w: 472.0
+        h: 20.0
+        text: "Pin:"
+        variant: "body"
+      - id: "pin_check"
+        kind: "checkbox"
+        x: 24.0
+        y: 456.0
+        w: 472.0
+        h: 24.0
+        text: "Show at the top of the list"
+      - id: "save_btn"
+        kind: "button"
+        x: 24.0
+        y: 486.0
+        w: 96.0
+        h: 32.0
+        text: "Save"
+        variant: "secondary"
+      - id: "cancel_btn"
+        kind: "button"
+        x: 128.0
+        y: 486.0
+        w: 96.0
+        h: 32.0
+        text: "Cancel"
+        variant: "secondary"
+  - id: "dialog_term_upload_title"
+    title: "Dialog: File transfer"
+    width: 520.0
+    height: 326.0
+    notes: "Dialog window (rusty_ui::dialog)."
+    group: "Dialogs"
+    elements:
+      - id: "dialog"
+        kind: "dialog"
+        x: 0.0
+        y: 0.0
+        w: 520.0
+        h: 326.0
+        text: "File transfer"
+        items:
+          - "OK"
+      - id: "table"
+        kind: "table"
+        x: 24.0
+        y: 64.0
+        w: 472.0
+        h: 150.0
+        items:
+          - "Name"
+          - "Value"
+      - id: "upload_btn"
+        kind: "button"
+        x: 24.0
+        y: 222.0
+        w: 96.0
+        h: 32.0
+        text: "Transfer"
+        variant: "secondary"
+      - id: "cancel_btn"
+        kind: "button"
+        x: 128.0
+        y: 222.0
+        w: 96.0
+        h: 32.0
+        text: "Cancel"
+        variant: "secondary"

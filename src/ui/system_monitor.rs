@@ -80,14 +80,14 @@ impl SystemMonitorState {
 pub fn render(state: &mut SystemMonitorState, ui: &mut Ui, lang: &Lang) {
     // ── En-tête avec métriques textuelles ─────────────────────────────────────
     ui.horizontal(|ui| {
-        ui.heading(&lang.shortcut_monitor);
+        ui.heading(lang.t("shortcut.monitor"));
         ui.separator();
 
         // Uptime formaté en jours/heures/minutes.
         let days  = state.uptime_secs / 86_400;
         let hours = (state.uptime_secs % 86_400) / 3_600;
         let mins  = (state.uptime_secs % 3_600) / 60;
-        ui.label(Lang::fmt(&lang.mon_uptime, &[
+        ui.label(crate::i18n::fmt(&lang.t("mon.uptime"), &[
             ("d", &days.to_string()), ("h", &hours.to_string()), ("m", &mins.to_string()),
         ]));
         ui.separator();
@@ -95,12 +95,12 @@ pub fn render(state: &mut SystemMonitorState, ui: &mut Ui, lang: &Lang) {
         // Load average (analogie avec `uptime` Linux).
         ui.label(format!(
             "{} {:.2} {:.2} {:.2}",
-            lang.mon_load, state.load_avg[0], state.load_avg[1], state.load_avg[2]
+            lang.t("mon.load"), state.load_avg[0], state.load_avg[1], state.load_avg[2]
         ));
 
         // Sélecteur de fréquence de rafraîchissement à droite.
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            ui.label(&lang.mon_refresh);
+            ui.label(lang.t("mon.refresh"));
             egui::ComboBox::new("refresh_rate_combo", "")
                 .selected_text(format!("{}s", state.refresh_secs as u32))
                 .show_ui(ui, |ui| {
@@ -155,7 +155,7 @@ pub fn render(state: &mut SystemMonitorState, ui: &mut Ui, lang: &Lang) {
             .collect();
 
         cols[1].label(
-            egui::RichText::new(Lang::fmt(&lang.mon_ram, &[
+            egui::RichText::new(crate::i18n::fmt(&lang.t("mon.ram"), &[
                 ("used", &state.ram_used_mb.to_string()),
                 ("total", &state.ram_total_mb.to_string()),
                 ("pct", &format!("{ram_pct:.1}")),
@@ -180,7 +180,7 @@ pub fn render(state: &mut SystemMonitorState, ui: &mut Ui, lang: &Lang) {
     // ── Utilisation des disques ───────────────────────────────────────────────
     if !state.disk_info.is_empty() {
         ui.separator();
-        ui.label(egui::RichText::new(&lang.mon_disks).strong());
+        ui.label(egui::RichText::new(lang.t("mon.disks")).strong());
         for disk in &state.disk_info {
             let pct = (disk.used_gb / disk.total_gb) as f32;
             // Couleur de la barre : vert < 70 %, orange < 90 %, rouge sinon.
