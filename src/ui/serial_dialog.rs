@@ -57,7 +57,7 @@ pub fn render(app: &mut RustyBsshApp, ctx: &Context) {
     let mut open = true;
     let l: &Lang = &app.lang;
 
-    egui::Window::new(ph::with_text(ph::USB, &l.serial_title))
+    egui::Window::new(ph::with_text(ph::USB, &l.t("serial.title")))
         .open(&mut open)
         .collapsible(false)
         .resizable(false)
@@ -65,13 +65,13 @@ pub fn render(app: &mut RustyBsshApp, ctx: &Context) {
         .show(ctx, |ui| {
             egui::Grid::new("serial_dialog_grid").num_columns(2).spacing([8.0, 8.0]).show(ui, |ui| {
                 // Port : saisie libre + liste des ports détectés + actualisation.
-                ui.label(&l.serial_port);
+                ui.label(l.t("serial.port"));
                 ui.horizontal(|ui| {
                     ui.add(egui::TextEdit::singleline(&mut dlg.settings.port).desired_width(140.0).hint_text("COM3"))
-                        .on_hover_text(&l.serial_port_hint);
+                        .on_hover_text(l.t("serial.port_hint"));
                     egui::ComboBox::from_id_salt("serial_ports").selected_text("").width(24.0).show_ui(ui, |ui| {
                         if dlg.ports.is_empty() {
-                            ui.label(rusty_ui::Text::Caption.rich(&l.serial_no_port).color(tk::TEXT_MUTED));
+                            ui.label(rusty_ui::Text::Caption.rich(l.t("serial.no_port")).color(tk::TEXT_MUTED));
                         }
                         for p in &dlg.ports {
                             let label = if p.detail.is_empty() { p.name.clone() } else { format!("{}  —  {}", p.name, p.detail) };
@@ -80,7 +80,7 @@ pub fn render(app: &mut RustyBsshApp, ctx: &Context) {
                             }
                         }
                     });
-                    if ui.small_button(ph::rich(ph::ARROWS_CLOCKWISE, ph::SIZE)).on_hover_text(&l.serial_refresh).clicked() {
+                    if ui.small_button(ph::rich(ph::ARROWS_CLOCKWISE, ph::SIZE)).on_hover_text(l.t("serial.refresh")).clicked() {
                         dlg.ports = serial::list_ports();
                     }
                 });
@@ -90,7 +90,7 @@ pub fn render(app: &mut RustyBsshApp, ctx: &Context) {
                 ui.label("");
                 let detail = dlg.ports.iter().find(|p| p.name == dlg.settings.port).map(|p| p.detail.clone());
                 let text = match (&detail, dlg.ports.is_empty()) {
-                    (_, true) => l.serial_no_port.clone(),
+                    (_, true) => l.t("serial.no_port"),
                     (Some(d), _) => d.clone(),
                     (None, _) => String::new(),
                 };
@@ -98,7 +98,7 @@ pub fn render(app: &mut RustyBsshApp, ctx: &Context) {
                 ui.end_row();
 
                 // Vitesse : saisie libre + vitesses courantes.
-                ui.label(&l.serial_baud);
+                ui.label(l.t("serial.baud"));
                 ui.horizontal(|ui| {
                     ui.add(egui::TextEdit::singleline(&mut dlg.baud_text).desired_width(140.0).hint_text("9600"));
                     egui::ComboBox::from_id_salt("serial_bauds").selected_text("").width(24.0).show_ui(ui, |ui| {
@@ -112,58 +112,58 @@ pub fn render(app: &mut RustyBsshApp, ctx: &Context) {
                 });
                 ui.end_row();
 
-                ui.label(&l.serial_data_bits);
+                ui.label(l.t("serial.data_bits"));
                 combo(ui, "serial_data_bits", &mut dlg.settings.data_bits, &[(8, "8".into()), (7, "7".into()), (6, "6".into()), (5, "5".into())]);
                 ui.end_row();
 
-                ui.label(&l.serial_parity);
+                ui.label(l.t("serial.parity"));
                 combo(
                     ui,
                     "serial_parity",
                     &mut dlg.settings.parity,
-                    &[(Parity::None, l.serial_parity_none.clone()), (Parity::Odd, l.serial_parity_odd.clone()), (Parity::Even, l.serial_parity_even.clone())],
+                    &[(Parity::None, l.t("serial.parity_none")), (Parity::Odd, l.t("serial.parity_odd")), (Parity::Even, l.t("serial.parity_even"))],
                 );
                 ui.end_row();
 
-                ui.label(&l.serial_stop_bits);
+                ui.label(l.t("serial.stop_bits"));
                 combo(ui, "serial_stop_bits", &mut dlg.settings.stop_bits, &[(StopBits::One, "1".into()), (StopBits::Two, "2".into())]);
                 ui.end_row();
 
-                ui.label(&l.serial_flow);
+                ui.label(l.t("serial.flow"));
                 combo(
                     ui,
                     "serial_flow",
                     &mut dlg.settings.flow_control,
                     &[
-                        (FlowControl::None, l.serial_flow_none.clone()),
-                        (FlowControl::Software, l.serial_flow_software.clone()),
-                        (FlowControl::Hardware, l.serial_flow_hardware.clone()),
+                        (FlowControl::None, l.t("serial.flow_none")),
+                        (FlowControl::Software, l.t("serial.flow_software")),
+                        (FlowControl::Hardware, l.t("serial.flow_hardware")),
                     ],
                 );
                 ui.end_row();
 
-                ui.label(&l.serial_enter);
+                ui.label(l.t("serial.enter"));
                 let endings: Vec<(LineEnding, String)> = LineEnding::ALL.iter().map(|e| (*e, e.label().to_string())).collect();
                 combo(ui, "serial_enter", &mut dlg.settings.line_ending, &endings);
                 ui.end_row();
 
                 ui.label("");
-                ui.checkbox(&mut dlg.settings.local_echo, &l.serial_echo).on_hover_text(&l.serial_echo_hint);
+                ui.checkbox(&mut dlg.settings.local_echo, l.t("serial.echo")).on_hover_text(l.t("serial.echo_hint"));
                 ui.end_row();
             });
 
             ui.add_space(4.0);
-            ui.label(rusty_ui::Text::Caption.rich(&l.serial_default_hint).color(tk::TEXT_MUTED));
+            ui.label(rusty_ui::Text::Caption.rich(l.t("serial.default_hint")).color(tk::TEXT_MUTED));
             ui.add_space(4.0);
             ui.separator();
             ui.horizontal(|ui| {
                 let can_connect = !dlg.settings.port.trim().is_empty() && dlg.baud().is_some();
                 ui.add_enabled_ui(can_connect, |ui| {
-                    if ui.button(ph::with_text(ph::PLUG, &l.btn_connect)).clicked() {
+                    if ui.button(ph::with_text(ph::PLUG, &l.t("btn.connect"))).clicked() {
                         action = Some(Action::Connect);
                     }
                 });
-                if ui.button(&l.dlg_cancel_btn).clicked() {
+                if ui.button(l.t("dlg.cancel_btn")).clicked() {
                     action = Some(Action::Cancel);
                 }
             });

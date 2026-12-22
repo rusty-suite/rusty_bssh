@@ -218,12 +218,10 @@ pub struct RustyBsshApp {
     pub telnet_dialog: Option<TelnetDialog>,
     /// Fenêtre de connexion série (None = fermée).
     pub serial_dialog: Option<crate::ui::serial_dialog::SerialDialog>,
-    /// Langue active de l'interface.
+    /// Langue active de l'interface (textes de Rusty BSSH et textes communs `[kit]`).
     pub lang: Lang,
     /// Répertoire de travail (config, vault, lang…).
     pub work_dir: std::path::PathBuf,
-    /// Langue complète du kit (textes communs `[kit]`, stem, code du bouton Langue).
-    pub kit_lang: rusty_core::Lang,
     pub settings: Settings,
     pub logo: Logo,
     /// Une opération suivie par le logo (connexion, SFTP, scan) a échoué depuis son début.
@@ -261,8 +259,9 @@ impl RustyBsshApp {
         let rt = tokio::runtime::Handle::current();
 
         let work_dir = AppConfig::config_dir();
-        let (lang, kit_lang) = crate::i18n::load_lang(&work_dir, &settings.common.language);
-        rusty_ui::set_texts(&cc.egui_ctx, rusty_ui::KitTexts::from_lookup(|k| kit_lang.t(k)));
+        let lang = crate::i18n::load_lang(&work_dir, &settings.common.language);
+        let kit = lang.clone();
+        rusty_ui::set_texts(&cc.egui_ctx, rusty_ui::KitTexts::from_lookup(|k| kit.t(k)));
         let mut logo = Logo::new(LogoAnim::Scan);
         logo.play_launch(0.0);
 
@@ -284,7 +283,6 @@ impl RustyBsshApp {
             serial_dialog: None,
             lang,
             work_dir,
-            kit_lang,
             settings,
             logo,
             op_failed: false,
@@ -310,12 +308,12 @@ impl RustyBsshApp {
             let names: Vec<String> = config_backups.iter()
                 .filter_map(|b| b.file_name().map(|n| n.to_string_lossy().into_owned()))
                 .collect();
-            let text = app.lang.data_unreadable_text.replace("{files}", &names.join(", "));
-            app.toasts.push(Tone::Warning, app.lang.data_unreadable_title.clone(), text);
+            let text = app.lang.t("data.unreadable_text").replace("{files}", &names.join(", "));
+            app.toasts.push(Tone::Warning, app.lang.t("data.unreadable_title"), text);
         }
         if let Some(v) = rolled_back {
-            let text = app.kit_lang.tf("kit.update_restored_text", &[("version", &v)]);
-            app.toasts.push(Tone::Warning, app.kit_lang.t("kit.update_restored"), text);
+            let text = app.lang.tf("kit.update_restored_text", &[("version", &v)]);
+            app.toasts.push(Tone::Warning, app.lang.t("kit.update_restored"), text);
         }
         app
     }
@@ -457,7 +455,7 @@ impl RustyBsshApp {
             Ok(locked) => {
                 self.vault = Some(locked);
                 self.sidebar.vault_error = None;
-                self.toasts.push(Tone::Success, self.lang.vault_local_set_btn.clone(), String::new());
+                self.toasts.push(Tone::Success, self.lang.t("vault.local_set_btn"), String::new());
             }
             Err(e) => {
                 log::error!("Verrouillage du coffre impossible : {e}");
@@ -686,7 +684,7 @@ fn poll_session_events(app: &mut RustyBsshApp) {
                     tab.connected = true;
                     tab.connecting = false;
                     tab.pending_host_key = None;
-                    tab.terminal.status_line(32, &app.lang.app_ssh_connected);
+                    tab.terminal.status_line(32, &app.lang.t("app.ssh_connected"));
                     // Déclenche le premier listage SFTP si l'explorateur est ouvert.
                     // La commande est mise en attente dans le canal mpsc et traitée dès
                     // que run_sftp_handler démarre (après l'init du sous-système SFTP).
@@ -704,7 +702,7 @@ fn poll_session_events(app: &mut RustyBsshApp) {
                 SessionEvent::Disconnected(reason) => {
                     tab.connected = false;
                     tab.connecting = false;
-                    let msg = Lang::fmt(&app.lang.app_ssh_disconnected, &[("msg", &reason.text(&app.lang))]);
+                    let msg = crate::i18n::fmt(&app.lang.t("app.ssh_disconnected"), &[("msg", &reason.text(&app.lang))]);
                     tab.terminal.status_line(33, &format!("[{msg}]"));
                     tab.session = None;
                     tab.file_explorer.transfer = None;
@@ -715,14 +713,14 @@ fn poll_session_events(app: &mut RustyBsshApp) {
                     tab.connecting = false;
                     tab.pending_host_key = None;
                     app.op_failed = true;
-                    let msg = Lang::fmt(&app.lang.app_ssh_error, &[("err", &err.text(&app.lang))]);
+                    let msg = crate::i18n::fmt(&app.lang.t("app.ssh_error"), &[("err", &err.text(&app.lang))]);
                     tab.terminal.status_line(31, &msg);
                     tab.session = None;
                     tab.file_explorer.transfer = None;
                     tab.file_explorer.upload_conflict = None;
                 }
                 SessionEvent::Signal(sig) => {
-                    let msg = Lang::fmt(&app.lang.app_ssh_signal, &[("sig", &sig)]);
+                    let msg = crate::i18n::fmt(&app.lang.t("app.ssh_signal"), &[("sig", &sig)]);
                     tab.terminal.status_line(31, &msg);
                 }
                 SessionEvent::HostKeyPrompt(prompt) => {
@@ -784,9 +782,9 @@ fn poll_session_events(app: &mut RustyBsshApp) {
                             || msg.to_lowercase().contains("denied")
                             || msg.contains("3")  // code SFTP 3 = permission denied
                         {
-                            app.lang.sftp_access_denied.clone()
+                            app.lang.t("sftp.access_denied")
                         } else {
-                            Lang::fmt(&app.lang.sftp_read_error, &[("msg", &msg)])
+                            crate::i18n::fmt(&app.lang.t("sftp.read_error"), &[("msg", &msg)])
                         };
                         tab.file_explorer.loading   = false;
                         tab.file_explorer.dir_error = Some(label);
@@ -813,10 +811,8 @@ impl RustyBsshApp {
 
     /// Recharge la langue choisie (textes de l'application et textes communs du kit).
     pub fn reload_language(&mut self, ctx: &Context) {
-        let (lang, kit_lang) = crate::i18n::load_lang(&self.work_dir, &self.settings.common.language);
-        self.lang = lang;
-        self.kit_lang = kit_lang;
-        let kit = self.kit_lang.clone();
+        self.lang = crate::i18n::load_lang(&self.work_dir, &self.settings.common.language);
+        let kit = self.lang.clone();
         rusty_ui::set_texts(ctx, rusty_ui::KitTexts::from_lookup(|k| kit.t(k)));
     }
 
@@ -856,17 +852,17 @@ impl RustyBsshApp {
                 }
                 UpdateStatus::UpToDate => {
                     if manual {
-                        self.toasts.push(Tone::Success, self.kit_lang.t("kit.update_up_to_date"), "");
+                        self.toasts.push(Tone::Success, self.lang.t("kit.update_up_to_date"), "");
                     }
                 }
                 // Message discret, jamais bloquant (charte 09).
                 UpdateStatus::RateLimited => {
-                    self.toasts.push(Tone::Warning, self.kit_lang.t("kit.update_rate_limited"), "");
+                    self.toasts.push(Tone::Warning, self.lang.t("kit.update_rate_limited"), "");
                 }
                 UpdateStatus::Failed(e) => {
                     log::warn!("Vérification des mises à jour impossible : {e}");
                     if manual {
-                        self.toasts.push(Tone::Error, self.kit_lang.t("kit.update_failed"), e);
+                        self.toasts.push(Tone::Error, self.lang.t("kit.update_failed"), e);
                     }
                 }
             }
@@ -882,7 +878,7 @@ impl RustyBsshApp {
                 }
                 Err(e) => {
                     self.show_update = false;
-                    self.toasts.push(Tone::Error, self.kit_lang.t("kit.update_failed"), e);
+                    self.toasts.push(Tone::Error, self.lang.t("kit.update_failed"), e);
                 }
             }
         }
@@ -916,8 +912,8 @@ impl RustyBsshApp {
     pub fn start_install(&mut self) {
         let Some(release) = self.update.clone() else { return };
         let (dir, ua) = (self.work_dir.clone(), user_agent());
-        let checksum_text = self.kit_lang.t("kit.update_checksum");
-        let unsigned_text = self.kit_lang.t("kit.update_unsigned");
+        let checksum_text = self.lang.t("kit.update_checksum");
+        let unsigned_text = self.lang.t("kit.update_unsigned");
         let (tx, rx) = mpsc::channel();
         std::thread::spawn(move || {
             let r = update::install(&release, VERSION, &dir, &ua).map_err(|e| match e {

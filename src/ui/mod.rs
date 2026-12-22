@@ -14,13 +14,13 @@ pub mod terminal;
 
 use crate::app::{RustyBsshApp, ScanConnectDialog, VERSION};
 use crate::config::{AuthMethod, ConnectionProfile, MasterKeyCheck, Vault};
-use crate::i18n::Lang;
 use crate::ssh::session::SftpCommand;
 use crate::ui::file_explorer::SftpRequest;
 use crate::ui::icons as ph;
 use crate::ui::network_scan::ScanAction;
 use egui::Context;
 use rusty_ui::{tokens as tk, ChromeAction};
+use crate::i18n::LangExt;
 
 // ─── Rendu principal ──────────────────────────────────────────────────────────
 
@@ -53,14 +53,14 @@ pub fn render(app: &mut RustyBsshApp, ctx: &Context) {
 fn app_info(app: &RustyBsshApp) -> rusty_ui::AppInfo {
     rusty_ui::AppInfo {
         name: crate::assets::APP_NAME.into(),
-        description: app.lang.app_description.clone(),
+        description: app.lang.t("app.description"),
         version: VERSION.into(),
     }
 }
 
 /// Fenêtres communes de la charte : Langue, À propos, Mise à jour.
 fn render_kit_windows(app: &mut RustyBsshApp, ctx: &Context) {
-    let kit = app.kit_lang.clone();
+    let kit = app.lang.clone();
     let tr = |k: &str| kit.t(k);
     let languages: Vec<(String, String)> = rusty_core::lang::STEMS
         .iter()
@@ -96,7 +96,7 @@ fn render_kit_windows(app: &mut RustyBsshApp, ctx: &Context) {
 /// En-tête de la charte : logo, nom, description, version, Langue et Paramètres.
 fn render_header(app: &mut RustyBsshApp, ctx: &Context) -> ChromeAction {
     let info = app_info(app);
-    let code = app.kit_lang.code();
+    let code = app.lang.code();
     rusty_ui::app_header(ctx, &mut app.logo, &info, &code)
 }
 
@@ -115,16 +115,16 @@ fn render_session_bar(app: &mut RustyBsshApp, ctx: &Context) {
             ui.horizontal(|ui| {
                 tab_bar::render(app, ui);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if rusty_ui::icon_button(ui, ph::CODE, &app.lang.snip_window_title).clicked() {
+                    if rusty_ui::icon_button(ui, ph::CODE, &app.lang.t("snip.window_title")).clicked() {
                         app.show_snippets = !app.show_snippets;
                     }
                     // Vue des dossiers (SFTP) de l'onglet actif : sessions SSH seulement.
                     let ssh_tab = app.tabs.get(app.active_tab).is_some_and(|t| t.serial.is_none());
-                    if ssh_tab && rusty_ui::icon_button(ui, ph::FOLDER_OPEN, &app.lang.topbar_files_hint).clicked() {
+                    if ssh_tab && rusty_ui::icon_button(ui, ph::FOLDER_OPEN, &app.lang.t("topbar.files_hint")).clicked() {
                         let tab = &mut app.tabs[app.active_tab];
                         tab.show_file_explorer = !tab.show_file_explorer;
                     }
-                    if rusty_ui::icon_button(ui, ph::MAGNIFYING_GLASS, &app.lang.topbar_scanner_hint).clicked() {
+                    if rusty_ui::icon_button(ui, ph::MAGNIFYING_GLASS, &app.lang.t("topbar.scanner_hint")).clicked() {
                         app.show_network_scan = !app.show_network_scan;
                     }
                 });
@@ -263,23 +263,23 @@ fn render_host_key_dialog(app: &mut RustyBsshApp, ctx: &Context) {
     let Some(prompt) = tab.pending_host_key.clone() else { return };
     let host = crate::ssh::known_hosts::label(&prompt.host, prompt.port);
     let mut choice: Option<bool> = None;
-    egui::Window::new(&app.lang.hostkey_title)
+    egui::Window::new(app.lang.t("hostkey.title"))
         .id(egui::Id::new("host_key_dialog"))
         .collapsible(false)
         .resizable(false)
         .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
         .show(ctx, |ui| {
-            ui.label(Lang::fmt(&app.lang.hostkey_text, &[("host", &host)]));
+            ui.label(crate::i18n::fmt(&app.lang.t("hostkey.text"), &[("host", &host)]));
             ui.add_space(6.0);
-            ui.label(Lang::fmt(&app.lang.hostkey_fingerprint, &[("algo", &prompt.algo)]));
+            ui.label(crate::i18n::fmt(&app.lang.t("hostkey.fingerprint"), &[("algo", &prompt.algo)]));
             // Sélectionnable : permet de copier l'empreinte pour la comparer.
             ui.add(egui::Label::new(egui::RichText::new(&prompt.fingerprint).monospace().strong()).selectable(true));
             ui.add_space(6.0);
-            ui.label(egui::RichText::new(&app.lang.hostkey_hint).small().weak());
+            ui.label(egui::RichText::new(app.lang.t("hostkey.hint")).small().weak());
             ui.add_space(8.0);
             ui.horizontal(|ui| {
-                if ui.button(&app.lang.hostkey_trust).clicked() { choice = Some(true); }
-                if ui.button(&app.lang.dlg_cancel_btn).clicked() { choice = Some(false); }
+                if ui.button(app.lang.t("hostkey.trust")).clicked() { choice = Some(true); }
+                if ui.button(app.lang.t("dlg.cancel_btn")).clicked() { choice = Some(false); }
             });
         });
     if let Some(trust) = choice {
@@ -294,7 +294,7 @@ fn render_host_key_dialog(app: &mut RustyBsshApp, ctx: &Context) {
 /// session active (connexion, utilisateur@hôte, port) est affiché juste au-dessus.
 fn render_status_bar(app: &mut RustyBsshApp, ctx: &Context) -> ChromeAction {
     let languages = app
-        .kit_lang
+        .lang
         .tf("kit.languages_count", &[("count", &rusty_core::lang::STEMS.len().to_string())]);
     let update = app.update.as_ref().map(|r| r.version.clone());
     let action = rusty_ui::status_bar(
@@ -314,11 +314,11 @@ fn render_status_bar(app: &mut RustyBsshApp, ctx: &Context) -> ChromeAction {
                 let caption = |s: &str| rusty_ui::Text::Caption.rich(s);
                 if let Some(tab) = app.tabs.get(app.active_tab) {
                     let (status, color) = if tab.connected {
-                        (app.lang.status_connected.as_str(), tk::SUCCESS)
+                        (app.lang.t("status.connected"), tk::SUCCESS)
                     } else {
-                        (app.lang.status_disconnected.as_str(), tk::DANGER)
+                        (app.lang.t("status.disconnected"), tk::DANGER)
                     };
-                    ui.label(caption(status).color(color));
+                    ui.label(caption(&status).color(color));
                     ui.separator();
                     if let Some(serial) = &tab.serial {
                         // Liaison série : port et format de trame (« COM3 · 9600 8N1 »).
@@ -326,21 +326,21 @@ fn render_status_bar(app: &mut RustyBsshApp, ctx: &Context) -> ChromeAction {
                     } else {
                         ui.label(caption(&format!("{}@{}", tab.profile.username, tab.profile.host)).color(tk::TEXT_SECONDARY));
                         ui.separator();
-                        ui.label(caption(&Lang::fmt_n(&app.lang.status_port, tab.profile.port as usize)).color(tk::TEXT_SECONDARY));
+                        ui.label(caption(&crate::i18n::fmt_n(&app.lang.t("status.port"), tab.profile.port as usize)).color(tk::TEXT_SECONDARY));
                     }
                     ui.separator();
-                    ui.label(caption(&tab.profile.display_name()).color(tk::TEXT_PRIMARY));
+                    ui.label(caption(tab.profile.display_name()).color(tk::TEXT_PRIMARY));
                     // Session terminée (erreur ou fermeture) : relance sans repasser par le formulaire.
                     if tab.session.is_none() && !tab.connecting && !tab.connected
                         && !tab.profile.host.is_empty()
                     {
                         ui.separator();
-                        if ui.small_button(ph::with_text(ph::PLUG, &app.lang.btn_reconnect)).clicked() {
+                        if ui.small_button(ph::with_text(ph::PLUG, &app.lang.t("btn.reconnect"))).clicked() {
                             reconnect = Some(app.active_tab);
                         }
                     }
                 } else {
-                    ui.label(caption(&app.lang.status_no_session).color(tk::TEXT_MUTED));
+                    ui.label(caption(&app.lang.t("status.no_session")).color(tk::TEXT_MUTED));
                 }
             });
         });
@@ -371,7 +371,7 @@ fn render_modals(app: &mut RustyBsshApp, ctx: &Context) {
     }
 
     if app.show_snippets {
-        egui::Window::new(&app.lang.snip_window_title)
+        egui::Window::new(app.lang.t("snip.window_title"))
             .open(&mut app.show_snippets)
             .default_size([520.0, 420.0])
             .show(ctx, |ui| {
@@ -383,7 +383,7 @@ fn render_modals(app: &mut RustyBsshApp, ctx: &Context) {
     if app.show_network_scan {
         let mut open = app.show_network_scan;
         let mut action = ScanAction::None;
-        egui::Window::new(&app.lang.scan_window_title)
+        egui::Window::new(app.lang.t("scan.window_title"))
             .open(&mut open)
             .default_size([780.0, 560.0])
             .show(ctx, |ui| {
@@ -453,7 +453,7 @@ fn render_welcome(app: &RustyBsshApp, ui: &mut egui::Ui) {
     ui.centered_and_justified(|ui| {
         ui.vertical_centered(|ui| {
             ui.add_space(60.0);
-            ui.heading(&app.lang.welcome_title);
+            ui.heading(app.lang.t("welcome.title"));
             ui.add_space(28.0);
 
             egui::Frame::new()
@@ -464,18 +464,18 @@ fn render_welcome(app: &RustyBsshApp, ui: &mut egui::Ui) {
                         .num_columns(2)
                         .spacing([24.0, 6.0])
                         .show(ui, |ui| {
-                            shortcut(ui, &app.lang.welcome_new_hint,  &app.lang.welcome_new);
-                            shortcut(ui, &app.lang.welcome_scan_hint, &app.lang.welcome_scan);
+                            shortcut(ui, &app.lang.t("welcome.new_hint"),  &app.lang.t("welcome.new"));
+                            shortcut(ui, &app.lang.t("welcome.scan_hint"), &app.lang.t("welcome.scan"));
                             // Session ouverte : le terminal garde les touches simples et Ctrl+lettre,
                             // les raccourcis du programme passent par Ctrl+Shift (voir app.rs).
-                            shortcut(ui, "Ctrl+Shift+W",      &app.lang.shortcut_close_tab);
-                            shortcut(ui, "Ctrl+Tab",          &app.lang.shortcut_next_tab);
-                            shortcut(ui, "Ctrl+Shift+E · F2", &app.lang.shortcut_sftp);
-                            shortcut(ui, "Ctrl+Shift+M · F3", &app.lang.shortcut_monitor);
-                            shortcut(ui, "Ctrl+Shift+S · F4", &app.lang.shortcut_snippets);
-                            shortcut(ui, "Ctrl+,",            &app.lang.topbar_prefs);
-                            shortcut(ui, "Ctrl+Scroll",       &app.lang.shortcut_zoom);
-                            shortcut(ui, "Ctrl+Shift+R",      &app.lang.shortcut_history);
+                            shortcut(ui, "Ctrl+Shift+W",      &app.lang.t("shortcut.close_tab"));
+                            shortcut(ui, "Ctrl+Tab",          &app.lang.t("shortcut.next_tab"));
+                            shortcut(ui, "Ctrl+Shift+E · F2", &app.lang.t("shortcut.sftp"));
+                            shortcut(ui, "Ctrl+Shift+M · F3", &app.lang.t("shortcut.monitor"));
+                            shortcut(ui, "Ctrl+Shift+S · F4", &app.lang.t("shortcut.snippets"));
+                            shortcut(ui, "Ctrl+,",            &app.lang.t("topbar.prefs"));
+                            shortcut(ui, "Ctrl+Scroll",       &app.lang.t("shortcut.zoom"));
+                            shortcut(ui, "Ctrl+Shift+R",      &app.lang.t("shortcut.history"));
                         });
                 });
         });
@@ -495,7 +495,7 @@ fn shortcut(ui: &mut egui::Ui, keys: &str, desc: &str) {
 fn render_preferences(app: &mut RustyBsshApp, ctx: &Context) {
     let mut open = app.show_preferences;
 
-    egui::Window::new(&app.lang.topbar_prefs)
+    egui::Window::new(app.lang.t("topbar.prefs"))
         .open(&mut open)
         // Taille fixe : la fenêtre reste dans la fenêtre principale, le contenu défile.
         .fixed_size([560.0, (ctx.screen_rect().height() - 220.0).clamp(200.0, 460.0)])
@@ -503,21 +503,21 @@ fn render_preferences(app: &mut RustyBsshApp, ctx: &Context) {
         .show(ctx, |ui| {
             egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                 // ── Mises à jour : réglage commun du kit ───────────────────────
-                let (lbl, help, on, off) = (app.kit_lang.t("kit.check_updates"), app.kit_lang.t("kit.check_updates_help"), app.kit_lang.t("kit.update_on"), app.kit_lang.t("kit.update_off"));
+                let (lbl, help, on, off) = (app.lang.t("kit.check_updates"), app.lang.t("kit.check_updates_help"), app.lang.t("kit.update_on"), app.lang.t("kit.update_off"));
                 if rusty_ui::update_toggle_row(ui, &mut app.settings.common.check_updates, &lbl, &help, &on, &off) {
                     app.save_settings();
                 }
                 // Vérification manuelle : ignore le délai de 24 h.
-                if ui.add_enabled(app.update_rx.is_none(), egui::Button::new(app.kit_lang.t("kit.update_check_now"))).clicked() {
+                if ui.add_enabled(app.update_rx.is_none(), egui::Button::new(app.lang.t("kit.update_check_now"))).clicked() {
                     app.start_update_check(true);
                 }
                 ui.add_space(8.0);
                 // ── Section Police du terminal ─────────────────────────────────
-                ui.heading(&app.lang.prefs_font);
+                ui.heading(app.lang.t("prefs.font"));
                 ui.separator();
 
                 // Préréglages nommés (taille de police)
-                ui.label(&app.lang.prefs_preset);
+                ui.label(app.lang.t("prefs.preset"));
                 let current_size = app.config.terminal.font_size;
                 let _current_preset = app.config.terminal.font_preset.clone();
 
@@ -540,7 +540,7 @@ fn render_preferences(app: &mut RustyBsshApp, ctx: &Context) {
                 ui.add_space(6.0);
 
                 // Curseur de taille personnalisée
-                ui.label(&app.lang.prefs_custom_size);
+                ui.label(app.lang.t("prefs.custom_size"));
                 let mut size = app.config.terminal.font_size;
                 let resp = ui.add(
                     egui::Slider::new(&mut size, 8.0_f32..=32.0)
@@ -575,37 +575,37 @@ fn render_preferences(app: &mut RustyBsshApp, ctx: &Context) {
                 ui.add_space(10.0);
 
                 // ── Section Paramètres réseau par défaut ──────────────────────
-                ui.heading(&app.lang.prefs_network);
+                ui.heading(app.lang.t("prefs.network"));
                 ui.separator();
-                ui.label(&app.lang.prefs_network_hint);
+                ui.label(app.lang.t("prefs.network_hint"));
                 ui.add_space(4.0);
 
                 egui::Grid::new("net_prefs_grid")
                     .num_columns(2)
                     .spacing([12.0, 6.0])
                     .show(ui, |ui| {
-                        ui.label(&app.lang.prefs_default_cidr);
+                        ui.label(app.lang.t("prefs.default_cidr"));
                         ui.text_edit_singleline(&mut app.config.network.target_cidr);
                         ui.end_row();
 
-                        ui.label(&app.lang.field_ssh_port);
+                        ui.label(app.lang.t("field.ssh_port"));
                         let mut port_str = app.config.network.ssh_port.to_string();
                         if ui.text_edit_singleline(&mut port_str).changed() {
                             app.config.network.ssh_port = port_str.parse().unwrap_or(22);
                         }
                         ui.end_row();
 
-                        ui.label(&app.lang.prefs_timeout);
+                        ui.label(app.lang.t("prefs.timeout"));
                         ui.add(
                             egui::Slider::new(&mut app.config.network.timeout_ms, 100..=5000)
                                 .suffix(" ms"),
                         );
                         ui.end_row();
 
-                        ui.label(&app.lang.field_concurrency);
+                        ui.label(app.lang.t("field.concurrency"));
                         ui.add(
                             egui::Slider::new(&mut app.config.network.concurrency, 4..=256)
-                                .suffix(app.lang.suffix_connections.as_str()),
+                                .suffix(app.lang.t("suffix.connections")),
                         );
                         ui.end_row();
                     });
@@ -613,7 +613,7 @@ fn render_preferences(app: &mut RustyBsshApp, ctx: &Context) {
                 ui.add_space(12.0);
 
                 // ── Bouton Sauvegarder ────────────────────────────────────────
-                if ui.button(ph::with_text(ph::FLOPPY_DISK, &app.lang.prefs_save)).clicked() {
+                if ui.button(ph::with_text(ph::FLOPPY_DISK, &app.lang.t("prefs.save"))).clicked() {
                     app.save_config();
                 }
                 ui.add_space(4.0);
@@ -642,7 +642,7 @@ fn render_telnet_dialog(app: &mut RustyBsshApp, ctx: &Context) {
     let mut do_cancel  = false;
 
     // Titre sans emoji hors-Noto (voir commentaire dans sidebar.rs).
-    egui::Window::new(format!(">_ {}", app.lang.telnet_title))
+    egui::Window::new(format!(">_ {}", app.lang.t("telnet.title")))
         .default_size([320.0, 160.0])
         .collapsible(false)
         .resizable(false)
@@ -652,12 +652,12 @@ fn render_telnet_dialog(app: &mut RustyBsshApp, ctx: &Context) {
                 .num_columns(2)
                 .spacing([8.0, 8.0])
                 .show(ui, |ui| {
-                    ui.label(&app.lang.dlg_field_host);
+                    ui.label(app.lang.t("dlg.field_host"));
                     ui.text_edit_singleline(&mut dlg.host)
-                        .on_hover_text(&app.lang.dlg_hint_host);
+                        .on_hover_text(app.lang.t("dlg.hint_host"));
                     ui.end_row();
 
-                    ui.label(&app.lang.dlg_field_port);
+                    ui.label(app.lang.t("dlg.field_port"));
                     ui.add(
                         egui::TextEdit::singleline(&mut dlg.port)
                             .desired_width(80.0)
@@ -675,11 +675,11 @@ fn render_telnet_dialog(app: &mut RustyBsshApp, ctx: &Context) {
                 let can_connect = !dlg.host.is_empty() && port_ok;
 
                 ui.add_enabled_ui(can_connect, |ui| {
-                    if ui.button(format!(">_ {}", app.lang.btn_connect)).clicked() {
+                    if ui.button(format!(">_ {}", app.lang.t("btn.connect"))).clicked() {
                         do_connect = true;
                     }
                 });
-                if ui.button(&app.lang.dlg_cancel_btn).clicked() {
+                if ui.button(app.lang.t("dlg.cancel_btn")).clicked() {
                     do_cancel = true;
                 }
             });
@@ -714,9 +714,9 @@ fn render_scan_connect_dialog(app: &mut RustyBsshApp, ctx: &Context) {
     let banner   = dlg.scan_result.ssh_banner.clone().unwrap_or_else(|| "-".into());
 
     let title = if dlg.is_new {
-        Lang::fmt(&app.lang.scan_connect_title_new, &[("host", &hostname)])
+        crate::i18n::fmt(&app.lang.t("scan.connect_title_new"), &[("host", &hostname)])
     } else {
-        Lang::fmt(&app.lang.scan_connect_title_existing, &[("host", &hostname)])
+        crate::i18n::fmt(&app.lang.t("scan.connect_title_existing"), &[("host", &hostname)])
     };
 
     let mut do_connect = false;
@@ -733,19 +733,19 @@ fn render_scan_connect_dialog(app: &mut RustyBsshApp, ctx: &Context) {
                 .inner_margin(egui::Margin::same(8))
                 .show(ui, |ui| {
                     ui.horizontal(|ui| {
-                        ui.strong(&app.lang.dlg_field_host);
+                        ui.strong(app.lang.t("dlg.field_host"));
                         ui.label(&ip_str);
                         if hostname != ip_str {
                             ui.label(egui::RichText::new(format!("({hostname})")).weak());
                         }
                     });
                     ui.horizontal(|ui| {
-                        ui.strong(&app.lang.field_ssh_banner);
+                        ui.strong(app.lang.t("field.ssh_banner"));
                         ui.label(egui::RichText::new(&banner).monospace().small());
                     });
                     if !dlg.is_new {
                         ui.label(
-                            egui::RichText::new(&app.lang.scan_connect_existing)
+                            egui::RichText::new(app.lang.t("scan.connect_existing"))
                                 .small()
                                 .color(egui::Color32::from_rgb(80, 180, 80)),
                         );
@@ -759,24 +759,24 @@ fn render_scan_connect_dialog(app: &mut RustyBsshApp, ctx: &Context) {
                 .spacing([8.0, 8.0])
                 .show(ui, |ui| {
                     // ── Nom d'utilisateur ─────────────────────────────────────
-                    ui.label(&app.lang.dlg_field_user);
+                    ui.label(app.lang.t("dlg.field_user"));
                     ui.text_edit_singleline(&mut dlg.username);
                     ui.end_row();
 
                     // ── Méthode d'authentification ────────────────────────────
-                    ui.label(&app.lang.dlg_field_auth);
+                    ui.label(app.lang.t("dlg.field_auth"));
                     egui::ComboBox::new("scan_auth_combo", "")
                         .selected_text(app.lang.auth_method(&dlg.auth_method))
                         .show_ui(ui, |ui| {
                             ui.selectable_value(
-                                &mut dlg.auth_method, AuthMethod::Password, &app.lang.dlg_auth_password,
+                                &mut dlg.auth_method, AuthMethod::Password, app.lang.t("dlg.auth_password"),
                             );
                             ui.selectable_value(
-                                &mut dlg.auth_method, AuthMethod::Agent, &app.lang.dlg_auth_agent,
+                                &mut dlg.auth_method, AuthMethod::Agent, app.lang.t("dlg.auth_agent"),
                             );
                             if ui.selectable_label(
                                 matches!(dlg.auth_method, AuthMethod::PublicKey { .. }),
-                                &app.lang.dlg_auth_key,
+                                app.lang.t("dlg.auth_key"),
                             ).clicked() {
                                 dlg.auth_method = AuthMethod::PublicKey {
                                     identity_file: dlg.identity_file.clone(),
@@ -788,12 +788,12 @@ fn render_scan_connect_dialog(app: &mut RustyBsshApp, ctx: &Context) {
                     // ── Champs selon la méthode ───────────────────────────────
                     match &mut dlg.auth_method {
                         AuthMethod::Password => {
-                            ui.label(&app.lang.dlg_field_password);
+                            ui.label(app.lang.t("dlg.field_password"));
                             ui.vertical(|ui| {
                                 if dlg.vault_password_loaded {
                                     // Mot de passe chargé depuis le vault → indicateur vert.
                                     ui.label(
-                                        egui::RichText::new(&app.lang.dlg_pw_loaded)
+                                        egui::RichText::new(app.lang.t("dlg.pw_loaded"))
                                             .small()
                                             .color(egui::Color32::from_rgb(80, 200, 80)),
                                     );
@@ -807,7 +807,7 @@ fn render_scan_connect_dialog(app: &mut RustyBsshApp, ctx: &Context) {
                                     ui.add(
                                         egui::TextEdit::singleline(&mut dlg.password)
                                             .password(true)
-                                            .hint_text(&app.lang.dlg_pw_hint),
+                                            .hint_text(app.lang.t("dlg.pw_hint")),
                                     );
                                 }
                             });
@@ -818,33 +818,33 @@ fn render_scan_connect_dialog(app: &mut RustyBsshApp, ctx: &Context) {
                             // Ce champ de clé maître DOIT être présent dans TOUT
                             // dialogue de création/connexion de session, sans exception.
                             // ══════════════════════════════════════════════════
-                            ui.label(&app.lang.dlg_field_vault);
+                            ui.label(app.lang.t("dlg.field_vault"));
                             ui.vertical(|ui| {
                                 if app.vault.as_ref().is_some_and(|v| v.is_local()) {
                                     ui.label(
-                                        egui::RichText::new(&app.lang.vault_local_notice)
+                                        egui::RichText::new(app.lang.t("vault.local_notice"))
                                             .small()
                                             .color(tk::WARNING),
                                     );
                                 } else if app.vault.is_some() {
                                     ui.label(
-                                        egui::RichText::new(&app.lang.dlg_vault_unlocked)
+                                        egui::RichText::new(app.lang.t("dlg.vault_unlocked"))
                                             .small()
                                             .color(egui::Color32::from_rgb(80, 200, 80)),
                                     );
                                     ui.label(
-                                        egui::RichText::new(&app.lang.scan_vault_encrypt)
+                                        egui::RichText::new(app.lang.t("scan.vault_encrypt"))
                                             .small()
                                             .weak(),
                                     );
                                 } else {
                                     ui.label(
-                                        egui::RichText::new(&app.lang.dlg_vault_locked).small().weak(),
+                                        egui::RichText::new(app.lang.t("dlg.vault_locked")).small().weak(),
                                     );
                                     if ui.add(
                                         egui::TextEdit::singleline(&mut dlg.vault_key_input)
                                             .password(true)
-                                            .hint_text(&app.lang.scan_vault_key_hint),
+                                            .hint_text(app.lang.t("scan.vault_key_hint")),
                                     ).changed() {
                                         dlg.vault_error = None;
                                     }
@@ -858,14 +858,14 @@ fn render_scan_connect_dialog(app: &mut RustyBsshApp, ctx: &Context) {
                             ui.end_row();
                         }
                         AuthMethod::PublicKey { identity_file } => {
-                            ui.label(&app.lang.dlg_field_keyfile);
+                            ui.label(app.lang.t("dlg.field_keyfile"));
                             ui.horizontal(|ui| {
                                 if ui.text_edit_singleline(identity_file).changed() {
                                     dlg.identity_file = identity_file.clone();
                                 }
                                 if ui.button("…").clicked() {
                                     if let Some(p) = rfd::FileDialog::new()
-                                        .set_title(&app.lang.dlg_browse_title)
+                                        .set_title(app.lang.t("dlg.browse_title"))
                                         .pick_file()
                                     {
                                         *identity_file = p.to_string_lossy().into_owned();
@@ -878,7 +878,7 @@ fn render_scan_connect_dialog(app: &mut RustyBsshApp, ctx: &Context) {
                         AuthMethod::Agent => {
                             ui.label("");
                             ui.label(
-                                egui::RichText::new(&app.lang.scan_agent_hint)
+                                egui::RichText::new(app.lang.t("scan.agent_hint"))
                                     .small()
                                     .weak(),
                             );
@@ -900,11 +900,11 @@ fn render_scan_connect_dialog(app: &mut RustyBsshApp, ctx: &Context) {
                     };
 
                 ui.add_enabled_ui(can_connect, |ui| {
-                    if ui.button(ph::with_text(ph::PLUG, &app.lang.btn_connect)).clicked() {
+                    if ui.button(ph::with_text(ph::PLUG, &app.lang.t("btn.connect"))).clicked() {
                         do_connect = true;
                     }
                 });
-                if ui.button(&app.lang.dlg_cancel_btn).clicked() {
+                if ui.button(app.lang.t("dlg.cancel_btn")).clicked() {
                     do_cancel = true;
                 }
             });
@@ -920,7 +920,7 @@ fn render_scan_connect_dialog(app: &mut RustyBsshApp, ctx: &Context) {
         if app.vault.is_none() && !dlg.vault_key_input.is_empty() {
             let vault = Vault::new(dlg.vault_key_input.clone());
             if matches!(vault.master_key_ok(), Ok(MasterKeyCheck::Wrong)) {
-                dlg.vault_error = Some(app.lang.vault_wrong_password.clone());
+                dlg.vault_error = Some(app.lang.t("vault.wrong_password"));
                 app.pending_scan_connect = Some(dlg);
                 return;
             }
@@ -1053,7 +1053,7 @@ fn handle_sftp_request(app: &mut RustyBsshApp, tab_idx: usize, req: SftpRequest)
         }
         SftpRequest::DownloadDir { remote } => {
             // Dossier local de destination ; le dossier distant y est recréé sous son nom.
-            if let Some(dest) = rfd::FileDialog::new().set_title(&app.lang.fe_ctx_download).pick_folder() {
+            if let Some(dest) = rfd::FileDialog::new().set_title(app.lang.t("fe.ctx_download")).pick_folder() {
                 let name = remote.trim_end_matches('/').rsplit('/').next().unwrap_or("").to_string();
                 if let Some(local) = crate::ssh::tree::local_child(&dest, &name) {
                     if let Some(session) = &app.tabs[tab_idx].session {
@@ -1080,7 +1080,7 @@ fn handle_sftp_request(app: &mut RustyBsshApp, tab_idx: usize, req: SftpRequest)
         SftpRequest::Download { remote } => {
             // Demande le chemin local via un dialogue natif.
             if let Some(local) = rfd::FileDialog::new()
-                .set_title(&app.lang.save_as_title)
+                .set_title(app.lang.t("save.as_title"))
                 .set_file_name(remote.rsplit('/').next().unwrap_or("fichier"))
                 .save_file()
             {

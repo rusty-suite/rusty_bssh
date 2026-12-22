@@ -8,6 +8,7 @@ use crate::ui::icons as ph;
 use egui::{Color32, FontId, Key, Modifiers, Pos2, Rect, ScrollArea, Stroke, Ui, Vec2};
 use std::collections::HashSet;
 use std::time::{Duration, Instant};
+use crate::i18n::LangExt;
 
 // ─── Types publics ────────────────────────────────────────────────────────────
 
@@ -293,18 +294,18 @@ fn access_label(
     current_uid: Option<u32>,
     lang: &crate::i18n::Lang,
 ) -> String {
-    if username == "root" { return lang.fe_access_root.clone(); }
+    if username == "root" { return lang.t("fe.access_root"); }
     let perm = entry.permissions.unwrap_or(0);
     let bits = if let (Some(ouid), Some(cuid)) = (entry.owner_uid, current_uid) {
         if ouid == cuid { (perm >> 6) & 7 } else { perm & 7 }
     } else { perm & 7 };
-    let mut parts: Vec<&str> = vec![];
-    if bits & 4 != 0 { parts.push(&lang.fe_access_read_perm); }
-    if bits & 2 != 0 { parts.push(&lang.fe_access_write_perm); }
+    let mut parts: Vec<String> = vec![];
+    if bits & 4 != 0 { parts.push(lang.t("fe.access_read_perm")); }
+    if bits & 2 != 0 { parts.push(lang.t("fe.access_write_perm")); }
     if bits & 1 != 0 {
-        parts.push(if entry.is_dir { &lang.fe_access_trav_perm } else { &lang.fe_access_exec_perm });
+        parts.push(if entry.is_dir { lang.t("fe.access_trav_perm") } else { lang.t("fe.access_exec_perm") });
     }
-    if parts.is_empty() { lang.fe_access_denied_msg.clone() } else { parts.join(" + ") }
+    if parts.is_empty() { lang.t("fe.access_denied_msg") } else { parts.join(" + ") }
 }
 
 // ─── Raccourcis clavier ───────────────────────────────────────────────────────
@@ -320,7 +321,7 @@ fn handle_shortcuts(
     ui.input_mut(|i| {
         if i.consume_key(Modifiers::NONE, Key::Delete) && !state.selected.is_empty() {
             let paths: Vec<String> = state.selected.iter().cloned().collect();
-            state.add_toast(crate::i18n::Lang::fmt_n(&lang.fe_toast_deleted, paths.len()));
+            state.add_toast(crate::i18n::fmt_n(&lang.t("fe.toast_deleted"), paths.len()));
             state.selected.clear();
             *req = Some(SftpRequest::DeletePaths(paths));
         }
@@ -350,20 +351,20 @@ fn handle_shortcuts(
                 op: ClipOp::Copy,
                 paths: state.selected.iter().cloned().collect(),
             });
-            state.add_toast(lang.fe_toast_copied.clone());
+            state.add_toast(lang.t("fe.toast_copied"));
         }
         if i.consume_key(Modifiers::CTRL, Key::X) && !state.selected.is_empty() {
             state.clipboard = Some(ClipEntry {
                 op: ClipOp::Cut,
                 paths: state.selected.iter().cloned().collect(),
             });
-            state.add_toast(lang.fe_toast_cut.clone());
+            state.add_toast(lang.t("fe.toast_cut"));
         }
         if i.consume_key(Modifiers::CTRL, Key::V) {
             if let Some(clip) = state.clipboard.clone() {
                 let dest = state.current_path.clone();
                 if clip.op == ClipOp::Cut { state.clipboard = None; }
-                state.add_toast(crate::i18n::Lang::fmt_n(&lang.fe_toast_pasted, clip.paths.len()));
+                state.add_toast(crate::i18n::fmt_n(&lang.t("fe.toast_pasted"), clip.paths.len()));
                 *req = Some(SftpRequest::MovePaths { paths: clip.paths, dest });
             }
         }
@@ -442,7 +443,7 @@ pub fn render(
                     state.transfer = Some(TransferProgress::preparing(plan.files.len()));
                     req = Some(SftpRequest::UploadTree(plan));
                 }
-                None if choice == ConflictChoice::SkipExisting => state.add_toast(lang.fe_conflict_nothing.clone()),
+                None if choice == ConflictChoice::SkipExisting => state.add_toast(lang.t("fe.conflict_nothing")),
                 None => {}
             }
         }
@@ -475,7 +476,6 @@ fn folder_label(path: &str) -> String {
 ///   pendant le survol et indique le dossier de destination (dossier survolé, sinon le
 ///   dossier courant ; Windows ne transmet pas toujours la position pendant ce survol).
 fn handle_dnd(state: &mut FileExplorerState, ui: &mut Ui, area: Rect, lang: &crate::i18n::Lang, req: &mut Option<SftpRequest>) {
-    use crate::i18n::Lang;
     let ctx = ui.ctx().clone();
     let painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::new("fe_dnd")));
     let accent = rusty_ui::tokens::ACCENT_RUST;
@@ -490,8 +490,8 @@ fn handle_dnd(state: &mut FileExplorerState, ui: &mut Ui, area: Rect, lang: &cra
         if let Some(p) = pointer {
             let n = state.dnd_paths.len();
             let text = match &target {
-                Some(t) => Lang::fmt(&lang.fe_dnd_move, &[("n", &n.to_string()), ("name", &folder_label(t))]),
-                None => Lang::fmt_n(&lang.fe_dnd_items, n),
+                Some(t) => crate::i18n::fmt(&lang.t("fe.dnd_move"), &[("n", &n.to_string()), ("name", &folder_label(t))]),
+                None => crate::i18n::fmt_n(&lang.t("fe.dnd_items"), n),
             };
             let galley = painter.layout_no_wrap(text, FontId::proportional(12.0), Color32::WHITE);
             let rect = Rect::from_min_size(p + Vec2::new(16.0, 12.0), galley.size() + Vec2::new(16.0, 8.0));
@@ -503,7 +503,7 @@ fn handle_dnd(state: &mut FileExplorerState, ui: &mut Ui, area: Rect, lang: &cra
         if ctx.input(|i| i.pointer.any_released()) {
             let paths = std::mem::take(&mut state.dnd_paths);
             if let Some(dest) = target {
-                state.add_toast(Lang::fmt(&lang.fe_dnd_move, &[("n", &paths.len().to_string()), ("name", &folder_label(&dest))]));
+                state.add_toast(crate::i18n::fmt(&lang.t("fe.dnd_move"), &[("n", &paths.len().to_string()), ("name", &folder_label(&dest))]));
                 state.selected.clear();
                 *req = Some(SftpRequest::MovePaths { paths, dest });
             }
@@ -524,7 +524,7 @@ fn handle_dnd(state: &mut FileExplorerState, ui: &mut Ui, area: Rect, lang: &cra
     if hovering {
         painter.rect_filled(area.shrink(4.0), 8.0, accent.gamma_multiply(0.12));
         painter.rect_stroke(area.shrink(4.0), 8.0, Stroke::new(2.0, accent), egui::StrokeKind::Inside);
-        let text = Lang::fmt_name(&lang.fe_dnd_drop_here, &folder_label(&target));
+        let text = crate::i18n::fmt_name(&lang.t("fe.dnd_drop_here"), &folder_label(&target));
         let galley = painter.layout(text, FontId::proportional(15.0), Color32::WHITE, (area.width() - 60.0).max(120.0));
         let rect = Rect::from_center_size(area.center(), galley.size() + Vec2::new(28.0, 18.0));
         painter.rect_filled(rect, 8.0, Color32::from_rgba_unmultiplied(30, 30, 40, 235));
@@ -542,7 +542,7 @@ fn handle_dnd(state: &mut FileExplorerState, ui: &mut Ui, area: Rect, lang: &cra
         // serveur vérifie d'abord ce qui existe déjà (question d'écrasement si besoin).
         let plan = crate::ssh::tree::plan_upload(&dropped, &target);
         if !plan.is_empty() {
-            state.add_toast(Lang::fmt(&lang.fe_dnd_uploading, &[("n", &plan.files.len().to_string()), ("name", &folder_label(&target))]));
+            state.add_toast(crate::i18n::fmt(&lang.t("fe.dnd_uploading"), &[("n", &plan.files.len().to_string()), ("name", &folder_label(&target))]));
             state.transfer = Some(TransferProgress::preparing(plan.files.len()));
             *req = Some(SftpRequest::PrepareUpload(plan));
         }
@@ -558,7 +558,7 @@ fn render_sidebar(
     lang: &crate::i18n::Lang,
     req: &mut Option<SftpRequest>,
 ) {
-    ui.label(egui::RichText::new(&lang.fe_favorites).strong().small());
+    ui.label(egui::RichText::new(lang.t("fe.favorites")).strong().small());
     ui.add_space(2.0);
     let favs = state.favorites.clone();
     for (icon, path) in &favs {
@@ -571,13 +571,13 @@ fn render_sidebar(
     ui.add_space(8.0);
     ui.separator();
     ui.add_space(4.0);
-    ui.label(egui::RichText::new(&lang.fe_legend_title).small().weak());
+    ui.label(egui::RichText::new(lang.t("fe.legend_title")).small().weak());
     ui.add_space(2.0);
     for (color, label) in [
-        (Color32::from_rgb(80, 210, 80),  lang.fe_legend_full.as_str()),
-        (Color32::from_rgb(220, 200, 60), lang.fe_legend_read.as_str()),
-        (Color32::from_rgb(220, 80,  80), lang.fe_legend_denied.as_str()),
-        (Color32::from_rgb(140, 140, 140), lang.fe_legend_unknown.as_str()),
+        (Color32::from_rgb(80, 210, 80),  lang.t("fe.legend_full")),
+        (Color32::from_rgb(220, 200, 60), lang.t("fe.legend_read")),
+        (Color32::from_rgb(220, 80,  80), lang.t("fe.legend_denied")),
+        (Color32::from_rgb(140, 140, 140), lang.t("fe.legend_unknown")),
     ] {
         ui.horizontal(|ui| {
             ui.colored_label(color, "●");
@@ -599,40 +599,40 @@ fn render_toolbar(
         let can_forward = !state.nav_forward.is_empty();
 
         if ui.add_enabled(can_back, egui::Button::new(ph::rich(ph::ARROW_LEFT, ph::SIZE)))
-            .on_hover_text(&lang.fe_nav_prev).clicked()
+            .on_hover_text(lang.t("fe.nav_prev")).clicked()
         {
             if let Some(r) = state.navigate_back() { *req = Some(r); }
         }
         if ui.add_enabled(can_forward, egui::Button::new(ph::rich(ph::ARROW_RIGHT, ph::SIZE)))
-            .on_hover_text(&lang.fe_nav_next).clicked()
+            .on_hover_text(lang.t("fe.nav_next")).clicked()
         {
             if let Some(r) = state.navigate_forward() { *req = Some(r); }
         }
-        if ui.button(ph::rich(ph::ARROW_UP, ph::SIZE)).on_hover_text(&lang.fe_nav_up).clicked() {
+        if ui.button(ph::rich(ph::ARROW_UP, ph::SIZE)).on_hover_text(lang.t("fe.nav_up")).clicked() {
             if let Some(r) = state.navigate_up() { *req = Some(r); }
         }
 
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let (vl, vl_tip) = if state.view_mode == ViewMode::Grid {
-                (ph::LIST,      lang.fe_view_list.as_str())
+                (ph::LIST,      lang.t("fe.view_list"))
             } else {
-                (ph::GRID_FOUR, lang.fe_view_grid.as_str())
+                (ph::GRID_FOUR, lang.t("fe.view_grid"))
             };
             if ui.small_button(ph::rich(vl, 14.0)).on_hover_text(vl_tip).clicked() {
                 state.view_mode = if state.view_mode == ViewMode::Grid { ViewMode::List } else { ViewMode::Grid };
             }
-            let (eye, eye_tip) = if state.show_hidden { (ph::EYE, lang.fe_hide_hidden.as_str()) } else { (ph::EYE_SLASH, lang.fe_show_hidden.as_str()) };
+            let (eye, eye_tip) = if state.show_hidden { (ph::EYE, lang.t("fe.hide_hidden")) } else { (ph::EYE_SLASH, lang.t("fe.show_hidden")) };
             if ui.add(egui::Button::new(ph::rich(eye, 14.0)).small().selected(state.show_hidden)).on_hover_text(eye_tip).clicked() {
                 state.show_hidden = !state.show_hidden;
                 if !state.show_hidden {
                     state.selected.retain(|p| !is_hidden(&filename_of(p)));
                 }
             }
-            if ui.small_button(ph::rich(ph::ARROWS_CLOCKWISE, 14.0)).on_hover_text(&lang.fe_refresh_hint).clicked() {
+            if ui.small_button(ph::rich(ph::ARROWS_CLOCKWISE, 14.0)).on_hover_text(lang.t("fe.refresh_hint")).clicked() {
                 state.loading = true;
                 *req = Some(SftpRequest::ListDir(state.current_path.clone()));
             }
-            if ui.small_button(ph::rich(ph::FOLDER_PLUS, 14.0)).on_hover_text(&lang.fe_new_folder_hint).clicked() {
+            if ui.small_button(ph::rich(ph::FOLDER_PLUS, 14.0)).on_hover_text(lang.t("fe.new_folder_hint")).clicked() {
                 let base = format!("{}/new_folder", state.current_path.trim_end_matches('/'));
                 let path = unique_name(&state.entries, &base);
                 let fname = filename_of(&path);
@@ -641,7 +641,7 @@ fn render_toolbar(
                 state.rename_request_focus = true;
                 *req = Some(SftpRequest::Mkdir(path));
             }
-            if ui.small_button(ph::rich(ph::FILE_PLUS, 14.0)).on_hover_text(&lang.fe_new_file_hint).clicked() {
+            if ui.small_button(ph::rich(ph::FILE_PLUS, 14.0)).on_hover_text(lang.t("fe.new_file_hint")).clicked() {
                 let base = format!("{}/new_file", state.current_path.trim_end_matches('/'));
                 let path = unique_name(&state.entries, &base);
                 let fname = filename_of(&path);
@@ -660,7 +660,7 @@ fn render_toolbar(
             ui.add(
                 egui::TextEdit::singleline(&mut state.search_query)
                     .desired_width(110.0)
-                    .hint_text(&lang.fe_search_hint),
+                    .hint_text(lang.t("fe.search_hint")),
             );
             ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                 ScrollArea::horizontal().id_salt("fe_crumbs").show(ui, |ui| {
@@ -670,7 +670,7 @@ fn render_toolbar(
                             let crumb_id = egui::Id::new("fe_breadcrumb_edit");
                             let resp = ui.add_sized(
                                 [180.0, 20.0],
-                                egui::TextEdit::singleline(&mut state.breadcrumb_input).id(crumb_id).hint_text(&lang.fe_path_hint),
+                                egui::TextEdit::singleline(&mut state.breadcrumb_input).id(crumb_id).hint_text(lang.t("fe.path_hint")),
                             );
                             if resp.lost_focus() || ui.input(|i| i.key_pressed(Key::Enter)) {
                                 let p = state.breadcrumb_input.clone();
@@ -693,7 +693,7 @@ fn render_toolbar(
                                     go = Some("/".to_string() + &parts[..=i].join("/"));
                                 }
                             }
-                            if ui.small_button(ph::rich(ph::PENCIL, 14.0)).on_hover_text(&lang.fe_edit_path_hint).clicked() {
+                            if ui.small_button(ph::rich(ph::PENCIL, 14.0)).on_hover_text(lang.t("fe.edit_path_hint")).clicked() {
                                 state.breadcrumb_input = state.current_path.clone();
                                 state.breadcrumb_edit = true;
                             }
@@ -718,7 +718,7 @@ fn render_content(
 ) {
     if state.loading {
         ui.centered_and_justified(|ui| {
-            ui.horizontal(|ui| { ui.spinner(); ui.label(&lang.fe_loading); });
+            ui.horizontal(|ui| { ui.spinner(); ui.label(lang.t("fe.loading")); });
         });
         return;
     }
@@ -733,11 +733,11 @@ fn render_content(
                 ui.label(egui::RichText::new(err).color(Color32::from_rgb(220, 100, 100)).strong());
                 ui.add_space(6.0);
                 ui.label(
-                    egui::RichText::new(format!("{} {}", lang.fe_path_label, state.current_path))
+                    egui::RichText::new(format!("{} {}", lang.t("fe.path_label"), state.current_path))
                         .small().weak(),
                 );
                 ui.add_space(12.0);
-                if ui.button(ph::with_text(ph::ARROW_UP, &lang.fe_nav_up)).clicked() {
+                if ui.button(ph::with_text(ph::ARROW_UP, &lang.t("fe.nav_up"))).clicked() {
                     *req = state.navigate_up();
                 }
             });
@@ -753,7 +753,7 @@ fn render_content(
     if visible.is_empty() {
         ui.centered_and_justified(|ui| {
             ui.label(egui::RichText::new(
-                if state.search_query.is_empty() { &lang.fe_empty } else { &lang.fe_no_results }
+                if state.search_query.is_empty() { lang.t("fe.empty") } else { lang.t("fe.no_results") }
             ).weak());
         });
         return;
@@ -788,10 +788,10 @@ fn render_list(
     // En-têtes
     egui::Grid::new("fe_hdr").num_columns(5).spacing([6.0, 2.0]).show(ui, |ui| {
         ui.label(egui::RichText::new("●").weak().small());
-        ui.label(egui::RichText::new(&lang.fe_col_name).strong().small());
-        ui.label(egui::RichText::new(&lang.fe_col_perms).strong().small());
-        ui.label(egui::RichText::new(&lang.fe_col_size).strong().small());
-        ui.label(egui::RichText::new(&lang.fe_col_modified).strong().small());
+        ui.label(egui::RichText::new(lang.t("fe.col_name")).strong().small());
+        ui.label(egui::RichText::new(lang.t("fe.col_perms")).strong().small());
+        ui.label(egui::RichText::new(lang.t("fe.col_size")).strong().small());
+        ui.label(egui::RichText::new(lang.t("fe.col_modified")).strong().small());
         ui.end_row();
     });
     ui.separator();
@@ -817,7 +817,7 @@ fn render_list(
                     if state.rename_path.as_deref() == Some(entry.path.as_str()) {
                         if let Some(new_name) = render_rename(state, ui, &entry.path) {
                             let to = format!("{}/{new_name}", state.current_path.trim_end_matches('/'));
-                            state.add_toast(crate::i18n::Lang::fmt_name(&lang.fe_toast_renamed, &new_name));
+                            state.add_toast(crate::i18n::fmt_name(&lang.t("fe.toast_renamed"), &new_name));
                             *req = Some(SftpRequest::Rename { from: entry.path.clone(), to });
                         }
                         // Placeholders pour les colonnes restantes
@@ -828,13 +828,13 @@ fn render_list(
 
                         let tip = format!(
                             "{}: {}\n{}: {}\n{} ({}): {}\n{}: {}\n{}: {}",
-                            lang.fe_hover_path, entry.path,
-                            lang.fe_hover_perms, perm_s,
-                            lang.fe_hover_access, username,
+                            lang.t("fe.hover_path"), entry.path,
+                            lang.t("fe.hover_perms"), perm_s,
+                            lang.t("fe.hover_access"), username,
                             access_label(entry, username, current_uid, lang),
-                            lang.fe_hover_size,
+                            lang.t("fe.hover_size"),
                             if entry.is_dir { "-".into() } else { lang.format_size(entry.size) },
-                            lang.fe_hover_modified,
+                            lang.t("fe.hover_modified"),
                             entry.modified.map(fmt_date).unwrap_or_else(|| "-".into()),
                         );
                         let item_rect = resp.rect;
@@ -918,7 +918,7 @@ fn render_grid(
                                     if state.rename_path.as_deref() == Some(entry.path.as_str()) {
                                         if let Some(new_name) = render_rename(state, ui, &entry.path) {
                                             let to = format!("{}/{new_name}", state.current_path.trim_end_matches('/'));
-                                            state.add_toast(crate::i18n::Lang::fmt_name(&lang.fe_toast_renamed, &new_name));
+                                            state.add_toast(crate::i18n::fmt_name(&lang.t("fe.toast_renamed"), &new_name));
                                             *req = Some(SftpRequest::Rename { from: entry.path.clone(), to });
                                         }
                                     } else {
@@ -936,12 +936,12 @@ fn render_grid(
                     let tip = format!(
                         "{}\n{}: {}\n{} ({}): {}\n{}: {}\n{}: {}",
                         entry.path,
-                        lang.fe_hover_perms, perm_s,
-                        lang.fe_hover_access, username,
+                        lang.t("fe.hover_perms"), perm_s,
+                        lang.t("fe.hover_access"), username,
                         access_label(entry, username, current_uid, lang),
-                        lang.fe_hover_size,
+                        lang.t("fe.hover_size"),
                         if entry.is_dir { "-".into() } else { lang.format_size(entry.size) },
-                        lang.fe_hover_modified,
+                        lang.t("fe.hover_modified"),
                         entry.modified.map(fmt_date).unwrap_or_else(|| "-".into()),
                     );
                     handle_item(state, &entry.path, entry.is_dir, &resp, req);
@@ -1017,17 +1017,17 @@ fn ctx_menu(
 ) {
     if let Some(p) = path {
         if is_dir {
-            if ui.button(&lang.fe_ctx_open).clicked() {
+            if ui.button(lang.t("fe.ctx_open")).clicked() {
                 *req = Some(state.navigate_to(p.to_string())); ui.close_menu();
             }
             // Dossier : téléchargé avec tout son contenu.
-            if ui.button(&lang.fe_ctx_download).clicked() {
+            if ui.button(lang.t("fe.ctx_download")).clicked() {
                 *req = Some(SftpRequest::DownloadDir { remote: p.to_string() }); ui.close_menu();
             }
-        } else if ui.button(&lang.fe_ctx_download).clicked() {
+        } else if ui.button(lang.t("fe.ctx_download")).clicked() {
             *req = Some(SftpRequest::Download { remote: p.to_string() }); ui.close_menu();
         }
-        if ui.button(&lang.fe_ctx_rename).clicked() {
+        if ui.button(lang.t("fe.ctx_rename")).clicked() {
             let name = state.entries.iter().find(|e| e.path == p)
                 .map(|e| e.name.clone()).unwrap_or_default();
             state.rename_path = Some(p.to_string());
@@ -1036,37 +1036,37 @@ fn ctx_menu(
             ui.close_menu();
         }
         ui.separator();
-        if ui.button(&lang.fe_ctx_copy).clicked() {
+        if ui.button(lang.t("fe.ctx_copy")).clicked() {
             state.clipboard = Some(ClipEntry { op: ClipOp::Copy, paths: vec![p.to_string()] });
-            state.add_toast(lang.fe_toast_copied.clone()); ui.close_menu();
+            state.add_toast(lang.t("fe.toast_copied")); ui.close_menu();
         }
-        if ui.button(&lang.fe_ctx_cut).clicked() {
+        if ui.button(lang.t("fe.ctx_cut")).clicked() {
             state.clipboard = Some(ClipEntry { op: ClipOp::Cut, paths: vec![p.to_string()] });
-            state.add_toast(lang.fe_toast_cut.clone()); ui.close_menu();
+            state.add_toast(lang.t("fe.toast_cut")); ui.close_menu();
         }
         ui.separator();
         let n_sel = if state.selected.contains(p) { state.selected.len() } else { 1 };
-        let del_label = crate::i18n::Lang::fmt_n(&lang.fe_ctx_delete, n_sel);
+        let del_label = crate::i18n::fmt_n(&lang.t("fe.ctx_delete"), n_sel);
         if ui.add(egui::Button::new(
             egui::RichText::new(&del_label).color(egui::Color32::from_rgb(220, 70, 70))
         )).clicked() {
             let paths = if state.selected.contains(p) {
                 state.selected.iter().cloned().collect()
             } else { vec![p.to_string()] };
-            state.add_toast(crate::i18n::Lang::fmt_n(&lang.fe_toast_deleted, paths.len()));
+            state.add_toast(crate::i18n::fmt_n(&lang.t("fe.toast_deleted"), paths.len()));
             state.selected.clear();
             *req = Some(SftpRequest::DeletePaths(paths));
             ui.close_menu();
         }
         ui.separator();
-        if ui.button(&lang.fe_ctx_copy_path).clicked() {
+        if ui.button(lang.t("fe.ctx_copy_path")).clicked() {
             ui.ctx().copy_text(p.to_string());
-            state.add_toast(lang.fe_toast_path_copied.clone()); ui.close_menu();
+            state.add_toast(lang.t("fe.toast_path_copied")); ui.close_menu();
         }
     } else {
-        ui.label(egui::RichText::new(&lang.fe_ctx_create).strong().small());
+        ui.label(egui::RichText::new(lang.t("fe.ctx_create")).strong().small());
         ui.separator();
-        if ui.button(&lang.fe_ctx_new_folder).clicked() {
+        if ui.button(lang.t("fe.ctx_new_folder")).clicked() {
             let base = format!("{}/new_folder", state.current_path.trim_end_matches('/'));
             let p = unique_name(&state.entries, &base);
             state.rename_path = Some(p.clone());
@@ -1075,7 +1075,7 @@ fn ctx_menu(
             *req = Some(SftpRequest::Mkdir(p));
             ui.close_menu();
         }
-        if ui.button(&lang.fe_ctx_new_file).clicked() {
+        if ui.button(lang.t("fe.ctx_new_file")).clicked() {
             let base = format!("{}/new_file", state.current_path.trim_end_matches('/'));
             let p = unique_name(&state.entries, &base);
             state.rename_path = Some(p.clone());
@@ -1089,16 +1089,16 @@ fn ctx_menu(
     if state.clipboard.is_some() {
         ui.separator();
         let lbl = match state.clipboard.as_ref().map(|c| &c.op) {
-            Some(ClipOp::Copy) => lang.fe_ctx_paste_copy.as_str(),
-            Some(ClipOp::Cut)  => lang.fe_ctx_paste_move.as_str(),
-            None               => lang.fe_ctx_paste.as_str(),
+            Some(ClipOp::Copy) => lang.t("fe.ctx_paste_copy"),
+            Some(ClipOp::Cut)  => lang.t("fe.ctx_paste_move"),
+            None               => lang.t("fe.ctx_paste"),
         };
         if ui.button(lbl).clicked() {
             if let Some(clip) = state.clipboard.clone() {
                 let dest = state.current_path.clone();
                 let n = clip.paths.len();
                 if clip.op == ClipOp::Cut { state.clipboard = None; }
-                state.add_toast(crate::i18n::Lang::fmt_n(&lang.fe_toast_pasted, n));
+                state.add_toast(crate::i18n::fmt_n(&lang.t("fe.toast_pasted"), n));
                 *req = Some(SftpRequest::MovePaths { paths: clip.paths, dest });
             }
             ui.close_menu();
@@ -1118,18 +1118,18 @@ fn render_status_bar(
         ui.label(egui::RichText::new(&state.current_path).small().weak().monospace());
         ui.separator();
         ui.label(egui::RichText::new(
-            crate::i18n::Lang::fmt_n(&lang.fe_items, state.shown_entries().count())
+            crate::i18n::fmt_n(&lang.t("fe.items"), state.shown_entries().count())
         ).small().weak());
         let hidden = state.hidden_count();
         if hidden > 0 && !state.show_hidden {
             ui.separator();
-            ui.label(egui::RichText::new(crate::i18n::Lang::fmt_n(&lang.fe_hidden_count, hidden)).small().weak())
-                .on_hover_text(&lang.fe_show_hidden);
+            ui.label(egui::RichText::new(crate::i18n::fmt_n(&lang.t("fe.hidden_count"), hidden)).small().weak())
+                .on_hover_text(lang.t("fe.show_hidden"));
         }
         if !state.selected.is_empty() {
             ui.separator();
             ui.label(egui::RichText::new(
-                crate::i18n::Lang::fmt_n(&lang.fe_selected, state.selected.len())
+                crate::i18n::fmt_n(&lang.t("fe.selected"), state.selected.len())
             ).small());
         }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -1145,9 +1145,9 @@ fn render_transfer(ui: &mut Ui, p: &TransferProgress, lang: &crate::i18n::Lang) 
     ui.horizontal(|ui| {
         ui.add(egui::Spinner::new().size(14.0));
         let text = if p.current.is_empty() {
-            lang.fe_transfer_preparing.clone()
+            lang.t("fe.transfer_preparing")
         } else {
-            crate::i18n::Lang::fmt(&lang.fe_transfer_progress, &[
+            crate::i18n::fmt(&lang.t("fe.transfer_progress"), &[
                 ("done", &(p.files_done + 1).min(p.files_total).to_string()),
                 ("total", &p.files_total.to_string()),
                 ("name", &filename_of(&p.current)),
@@ -1155,7 +1155,7 @@ fn render_transfer(ui: &mut Ui, p: &TransferProgress, lang: &crate::i18n::Lang) 
         };
         ui.label(egui::RichText::new(text).small()).on_hover_text(&p.current);
     });
-    let bytes = crate::i18n::Lang::fmt(&lang.fe_transfer_bytes, &[("done", &lang.format_size(p.bytes_done)), ("total", &lang.format_size(p.bytes_total))]);
+    let bytes = crate::i18n::fmt(&lang.t("fe.transfer_bytes"), &[("done", &lang.format_size(p.bytes_done)), ("total", &lang.format_size(p.bytes_total))]);
     // Pendant la vérification, la barre défile sans valeur (animation seule).
     let bar = if p.current.is_empty() {
         egui::ProgressBar::new(0.0).animate(true)
@@ -1173,28 +1173,28 @@ const CONFLICT_LIST_MAX: usize = 8;
 fn conflict_dialog(state: &FileExplorerState, ctx: &egui::Context, lang: &crate::i18n::Lang) -> Option<ConflictChoice> {
     let conflict = state.upload_conflict.as_ref()?;
     let mut choice = None;
-    egui::Window::new(&lang.fe_conflict_title)
+    egui::Window::new(lang.t("fe.conflict_title"))
         .collapsible(false)
         .resizable(false)
         .anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO)
         .show(ctx, |ui| {
-            ui.label(crate::i18n::Lang::fmt_n(&lang.fe_conflict_text, conflict.existing.len()));
+            ui.label(crate::i18n::fmt_n(&lang.t("fe.conflict_text"), conflict.existing.len()));
             ui.add_space(4.0);
             for path in conflict.existing.iter().take(CONFLICT_LIST_MAX) {
                 ui.label(egui::RichText::new(path).monospace().small());
             }
             if conflict.existing.len() > CONFLICT_LIST_MAX {
-                ui.label(egui::RichText::new(crate::i18n::Lang::fmt_n(&lang.fe_conflict_more, conflict.existing.len() - CONFLICT_LIST_MAX)).small().weak());
+                ui.label(egui::RichText::new(crate::i18n::fmt_n(&lang.t("fe.conflict_more"), conflict.existing.len() - CONFLICT_LIST_MAX)).small().weak());
             }
             ui.add_space(8.0);
             ui.horizontal(|ui| {
-                if ui.button(&lang.fe_conflict_overwrite).clicked() {
+                if ui.button(lang.t("fe.conflict_overwrite")).clicked() {
                     choice = Some(ConflictChoice::Overwrite);
                 }
-                if ui.button(&lang.fe_conflict_skip).clicked() {
+                if ui.button(lang.t("fe.conflict_skip")).clicked() {
                     choice = Some(ConflictChoice::SkipExisting);
                 }
-                if ui.button(&lang.fe_conflict_cancel).clicked() {
+                if ui.button(lang.t("fe.conflict_cancel")).clicked() {
                     choice = Some(ConflictChoice::Cancel);
                 }
             });
