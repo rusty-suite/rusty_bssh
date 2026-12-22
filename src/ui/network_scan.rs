@@ -77,7 +77,7 @@ impl NetworkScanState {
             Ok(i) => i,
             Err(e) => {
                 log::warn!("Plage de scan invalide « {} » : {e}", self.params.target);
-                self.error = Some(Lang::fmt(&lang.scan_invalid_range, &[("range", &self.params.target)]));
+                self.error = Some(crate::i18n::fmt(&lang.t("scan.invalid_range"), &[("range", &self.params.target)]));
                 return;
             }
         };
@@ -156,7 +156,7 @@ pub fn render(state: &mut NetworkScanState, ui: &mut Ui, lang: &Lang) -> ScanAct
 
     let mut action = ScanAction::None;
 
-    ui.heading(&lang.scan_window_title);
+    ui.heading(lang.t("scan.window_title"));
     ui.separator();
 
     // ── Paramètres ────────────────────────────────────────────────────────────
@@ -174,7 +174,7 @@ pub fn render(state: &mut NetworkScanState, ui: &mut Ui, lang: &Lang) -> ScanAct
             let _elapsed_ratio = 1.0 - pct;
             let remaining = total - done;
             // Estimation grossière basée sur le débit moyen observé.
-            Lang::fmt_n(&lang.scan_remaining, remaining)
+            crate::i18n::fmt_n(&lang.t("scan.remaining"), remaining)
         } else {
             String::new()
         };
@@ -197,8 +197,8 @@ pub fn render(state: &mut NetworkScanState, ui: &mut Ui, lang: &Lang) -> ScanAct
         if !state.scanning {
             ui.vertical_centered(|ui| {
                 ui.add_space(20.0);
-                ui.label(egui::RichText::new(&lang.scan_no_results).weak());
-                ui.label(&lang.scan_no_results_hint);
+                ui.label(egui::RichText::new(lang.t("scan.no_results")).weak());
+                ui.label(lang.t("scan.no_results_hint"));
             });
         }
     } else {
@@ -213,22 +213,22 @@ fn render_params_panel(state: &mut NetworkScanState, ui: &mut Ui, lang: &Lang, n
     // En-tête cliquable pour plier/déplier les paramètres.
     ui.horizontal(|ui| {
         let arrow = if state.show_params { "v" } else { ">" };
-        if ui.button(format!("{arrow} {}", lang.scan_params)).clicked() {
+        if ui.button(format!("{arrow} {}", lang.t("scan.params"))).clicked() {
             state.show_params = !state.show_params;
         }
 
         // Boutons de contrôle toujours visibles même quand les params sont pliés.
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             if state.scanning {
-                if ui.button(&lang.scan_stop).clicked() {
+                if ui.button(lang.t("scan.stop")).clicked() {
                     state.stop_scan();
                 }
-                ui.add_enabled(false, egui::Button::new(&lang.scan_running));
+                ui.add_enabled(false, egui::Button::new(lang.t("scan.running")));
             } else {
-                if ui.button(&lang.scan_start).clicked() {
+                if ui.button(lang.t("scan.start")).clicked() {
                     state.start_scan(lang, now);
                 }
-                if ui.button(&lang.scan_reset).on_hover_text(&lang.scan_reset_hint).clicked() {
+                if ui.button(lang.t("scan.reset")).on_hover_text(lang.t("scan.reset_hint")).clicked() {
                     state.reset_params();
                 }
             }
@@ -249,22 +249,22 @@ fn render_params_panel(state: &mut NetworkScanState, ui: &mut Ui, lang: &Lang, n
                 .spacing([12.0, 6.0])
                 .show(ui, |ui| {
                     // ── Plage cible ───────────────────────────────────────────
-                    ui.label(&lang.scan_target);
+                    ui.label(lang.t("scan.target"));
                     ui.add(
                         egui::TextEdit::singleline(&mut state.params.target)
                             .desired_width(160.0)
-                            .hint_text(&lang.scan_target_hint),
+                            .hint_text(lang.t("scan.target_hint")),
                     );
                     // Indicateur du sous-réseau auto-détecté
                     ui.label(
-                        egui::RichText::new(Lang::fmt(&lang.scan_detected, &[("value", &state.default_params.target)]))
+                        egui::RichText::new(crate::i18n::fmt(&lang.t("scan.detected"), &[("value", &state.default_params.target)]))
                             .small()
                             .weak(),
                     );
                     ui.end_row();
 
                     // ── Port SSH ──────────────────────────────────────────────
-                    ui.label(&lang.field_ssh_port);
+                    ui.label(lang.t("field.ssh_port"));
                     let mut port_str = state.params.ssh_port.to_string();
                     if ui
                         .add(egui::TextEdit::singleline(&mut port_str).desired_width(60.0))
@@ -272,30 +272,30 @@ fn render_params_panel(state: &mut NetworkScanState, ui: &mut Ui, lang: &Lang, n
                     {
                         state.params.ssh_port = port_str.parse().unwrap_or(22);
                     }
-                    ui.label(egui::RichText::new(&lang.scan_port_default).small().weak());
+                    ui.label(egui::RichText::new(lang.t("scan.port_default")).small().weak());
                     ui.end_row();
 
                     // ── Délai de timeout ──────────────────────────────────────
-                    ui.label(&lang.scan_delay);
+                    ui.label(lang.t("scan.delay"));
                     ui.add(
                         egui::Slider::new(&mut state.params.timeout_ms, 100..=5000)
                             .suffix(" ms")
                             .clamping(egui::SliderClamping::Always),
                     );
                     ui.label(
-                        egui::RichText::new(&lang.scan_delay_hint).small().weak(),
+                        egui::RichText::new(lang.t("scan.delay_hint")).small().weak(),
                     );
                     ui.end_row();
 
                     // ── Concurrence ───────────────────────────────────────────
-                    ui.label(&lang.field_concurrency);
+                    ui.label(lang.t("field.concurrency"));
                     ui.add(
                         egui::Slider::new(&mut state.params.concurrency, 4..=256)
-                            .suffix(lang.suffix_connections.as_str())
+                            .suffix(lang.t("suffix.connections"))
                             .clamping(egui::SliderClamping::Always),
                     );
                     ui.label(
-                        egui::RichText::new(&lang.scan_concurrency_hint).small().weak(),
+                        egui::RichText::new(lang.t("scan.concurrency_hint")).small().weak(),
                     );
                     ui.end_row();
                 });
@@ -311,15 +311,15 @@ fn render_results_table(
 ) {
     // Barre de filtre sur les résultats
     ui.horizontal(|ui| {
-        ui.label(Lang::fmt_n(&lang.scan_hosts_found, state.results.len()));
+        ui.label(crate::i18n::fmt_n(&lang.t("scan.hosts_found"), state.results.len()));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if ui.button(&lang.scan_export_csv).clicked() {
+            if ui.button(lang.t("scan.export_csv")).clicked() {
                 export_csv(&state.results);
             }
             ui.add(
                 egui::TextEdit::singleline(&mut state.filter)
                     .desired_width(140.0)
-                    .hint_text(&lang.scan_filter_hint),
+                    .hint_text(lang.t("scan.filter_hint")),
             );
             ui.label(ph::rich(ph::MAGNIFYING_GLASS, ph::SIZE));
         });
@@ -337,11 +337,11 @@ fn render_results_table(
                 .show(ui, |ui| {
                     // En-têtes
                     ui.strong("IP");
-                    ui.strong(&lang.scan_col_hostname);
-                    ui.strong(&lang.scan_col_latency);
-                    ui.strong(&lang.scan_col_banner);
-                    ui.strong(&lang.scan_col_version);
-                    ui.strong(&lang.scan_col_action);
+                    ui.strong(lang.t("scan.col_hostname"));
+                    ui.strong(lang.t("scan.col_latency"));
+                    ui.strong(lang.t("scan.col_banner"));
+                    ui.strong(lang.t("scan.col_version"));
+                    ui.strong(lang.t("scan.col_action"));
                     ui.end_row();
 
                     // Lignes filtrées
@@ -386,8 +386,8 @@ fn render_results_table(
 
                         // Bouton de connexion directe
                         if ui
-                            .button(&lang.dlg_connect_btn)
-                            .on_hover_text(&lang.scan_connect_hint)
+                            .button(lang.t("dlg.connect_btn"))
+                            .on_hover_text(lang.t("scan.connect_hint"))
                             .clicked()
                         {
                             connect_target = Some(result.clone());

@@ -533,7 +533,7 @@ impl Vault {
         data.mode     = if self.local { Some(MODE_LOCAL.to_string()) } else { None };
         data.kdf_salt = Some(base64::Engine::encode(
             &base64::engine::general_purpose::STANDARD,
-            &self.salt,
+            self.salt,
         ));
         // Génère le jeton de vérification une seule fois.
         if data.key_verify.is_none() {

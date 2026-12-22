@@ -112,10 +112,10 @@ pub enum EndReason {
 impl EndReason {
     pub fn text(&self, lang: &Lang) -> String {
         match self {
-            Self::ByUser => lang.end_by_user.clone(),
-            Self::Exited(code) => Lang::fmt_n(&lang.end_exit, *code as usize),
-            Self::Interrupted => lang.end_interrupted.clone(),
-            Self::ClosedByServer => lang.end_closed_by_server.clone(),
+            Self::ByUser => lang.t("end.by_user"),
+            Self::Exited(code) => crate::i18n::fmt_n(&lang.t("end.exit"), *code as usize),
+            Self::Interrupted => lang.t("end.interrupted"),
+            Self::ClosedByServer => lang.t("end.closed_by_server"),
         }
     }
 }
@@ -184,29 +184,29 @@ impl std::error::Error for ConnectStep {}
 impl ConnectStep {
     pub fn text(&self, lang: &Lang) -> String {
         match self {
-            Self::EmptyHost => lang.err_host_empty.clone(),
-            Self::EmptyUser => lang.err_user_empty.clone(),
-            Self::Dns => lang.err_dns.clone(),
-            Self::Timeout => lang.err_timeout.clone(),
-            Self::Refused => lang.err_refused.clone(),
-            Self::Tcp => lang.err_tcp.clone(),
-            Self::Handshake => lang.err_handshake.clone(),
-            Self::HostKeyChanged { host, fingerprint, expected } => Lang::fmt(
-                &lang.err_host_key_changed,
+            Self::EmptyHost => lang.t("err.host_empty"),
+            Self::EmptyUser => lang.t("err.user_empty"),
+            Self::Dns => lang.t("err.dns"),
+            Self::Timeout => lang.t("err.timeout"),
+            Self::Refused => lang.t("err.refused"),
+            Self::Tcp => lang.t("err.tcp"),
+            Self::Handshake => lang.t("err.handshake"),
+            Self::HostKeyChanged { host, fingerprint, expected } => crate::i18n::fmt(
+                &lang.t("err.host_key_changed"),
                 &[("host", host), ("new", fingerprint), ("old", expected)],
             ),
-            Self::HostKeyRefused => lang.err_host_key_refused.clone(),
-            Self::SecretMissing => lang.err_secret_missing.clone(),
-            Self::KeyLoad => lang.err_key_load.clone(),
-            Self::KeyPassphrase => lang.err_key_passphrase.clone(),
-            Self::AgentNone => lang.err_agent_none.clone(),
+            Self::HostKeyRefused => lang.t("err.host_key_refused"),
+            Self::SecretMissing => lang.t("err.secret_missing"),
+            Self::KeyLoad => lang.t("err.key_load"),
+            Self::KeyPassphrase => lang.t("err.key_passphrase"),
+            Self::AgentNone => lang.t("err.agent_none"),
             Self::AuthRejected { user, methods } => {
-                Lang::fmt(&lang.err_auth_rejected, &[("name", user), ("methods", methods)])
+                crate::i18n::fmt(&lang.t("err.auth_rejected"), &[("name", user), ("methods", methods)])
             }
-            Self::OpenChannel => lang.err_open_channel.clone(),
-            Self::Pty => lang.err_pty.clone(),
-            Self::Shell => lang.err_shell.clone(),
-            Self::SerialOpen => lang.err_serial_open.clone(),
+            Self::OpenChannel => lang.t("err.open_channel"),
+            Self::Pty => lang.t("err.pty"),
+            Self::Shell => lang.t("err.shell"),
+            Self::SerialOpen => lang.t("err.serial_open"),
         }
     }
 }
@@ -261,17 +261,17 @@ pub enum SftpOp {
 impl SftpOp {
     pub fn text(&self, lang: &Lang) -> String {
         match self {
-            Self::List(path) => Lang::fmt(&lang.sftp_op_list, &[("path", path)]),
-            Self::Rename => lang.sftp_op_rename.clone(),
-            Self::Delete => lang.sftp_op_delete.clone(),
-            Self::Rmdir => lang.sftp_op_rmdir.clone(),
-            Self::Mkdir => lang.sftp_op_mkdir.clone(),
-            Self::Create => lang.sftp_op_create.clone(),
-            Self::Move(n) => Lang::fmt_n(&lang.sftp_op_move, *n),
-            Self::Download => lang.sftp_op_download.clone(),
-            Self::Upload(path) => Lang::fmt(&lang.sftp_op_upload, &[("path", path)]),
-            Self::UploadTree(n) => Lang::fmt_n(&lang.sftp_op_upload_tree, *n),
-            Self::DownloadTree(n) => Lang::fmt_n(&lang.sftp_op_download_tree, *n),
+            Self::List(path) => crate::i18n::fmt(&lang.t("sftp.op_list"), &[("path", path)]),
+            Self::Rename => lang.t("sftp.op_rename"),
+            Self::Delete => lang.t("sftp.op_delete"),
+            Self::Rmdir => lang.t("sftp.op_rmdir"),
+            Self::Mkdir => lang.t("sftp.op_mkdir"),
+            Self::Create => lang.t("sftp.op_create"),
+            Self::Move(n) => crate::i18n::fmt_n(&lang.t("sftp.op_move"), *n),
+            Self::Download => lang.t("sftp.op_download"),
+            Self::Upload(path) => crate::i18n::fmt(&lang.t("sftp.op_upload"), &[("path", path)]),
+            Self::UploadTree(n) => crate::i18n::fmt_n(&lang.t("sftp.op_upload_tree"), *n),
+            Self::DownloadTree(n) => crate::i18n::fmt_n(&lang.t("sftp.op_download_tree"), *n),
         }
     }
 }

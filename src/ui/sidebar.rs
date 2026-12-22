@@ -4,6 +4,7 @@ use crate::app::RustyBsshApp;
 use crate::config::{AuthMethod, ConnectionProfile, MasterKeyCheck, Vault};
 use crate::ui::icons as ph;
 use egui::Ui;
+use crate::i18n::LangExt;
 
 // ─── État de la barre latérale ────────────────────────────────────────────────
 
@@ -50,19 +51,19 @@ impl SidebarState {
 // ─── Rendu egui ──────────────────────────────────────────────────────────────
 
 pub fn render(app: &mut RustyBsshApp, ui: &mut Ui) {
-    ui.heading(&app.lang.sidebar_title);
+    ui.heading(app.lang.t("sidebar.title"));
     ui.separator();
 
     // ── Barre de recherche ────────────────────────────────────────────────────
     ui.horizontal(|ui| {
         ui.label(ph::rich(ph::MAGNIFYING_GLASS, ph::SIZE));
         ui.text_edit_singleline(&mut app.sidebar.search)
-            .on_hover_text(&app.lang.sidebar_search_hint);
+            .on_hover_text(app.lang.t("sidebar.search_hint"));
     });
     ui.add_space(4.0);
 
     // ── Bouton nouveau profil ─────────────────────────────────────────────────
-    if ui.button(&app.lang.sidebar_new_connection).clicked() {
+    if ui.button(app.lang.t("sidebar.new_connection")).clicked() {
         app.sidebar.edit_profile = Some(ConnectionProfile::default());
         app.sidebar.pending_password.clear();
         app.sidebar.vault_key_input.clear();
@@ -71,7 +72,7 @@ pub fn render(app: &mut RustyBsshApp, ui: &mut Ui) {
         app.sidebar.show_new_profile = true;
     }
     // Liaison série (console d'équipement réseau, microcontrôleur…).
-    if ui.button(ph::with_text(ph::USB, &app.lang.serial_open_btn)).on_hover_text(&app.lang.serial_open_hint).clicked() {
+    if ui.button(ph::with_text(ph::USB, &app.lang.t("serial.open_btn"))).on_hover_text(app.lang.t("serial.open_hint")).clicked() {
         app.serial_dialog = Some(crate::ui::serial_dialog::SerialDialog::new(&app.config.serial));
     }
 
@@ -104,21 +105,21 @@ pub fn render(app: &mut RustyBsshApp, ui: &mut Ui) {
             let vault_locked = profile.host.is_empty() || profile.username.is_empty();
             // Nom de session (toujours visible).
             let session_name = if profile.name.is_empty() {
-                if vault_locked { app.lang.sidebar_no_name.clone() }
+                if vault_locked { app.lang.t("sidebar.no_name") }
                 else { profile.host.clone() }
             } else {
                 profile.name.clone()
             };
             // Détails de connexion sur la deuxième ligne.
             let conn_detail = if vault_locked {
-                app.lang.sidebar_locked_data.clone()
+                app.lang.t("sidebar.locked_data")
             } else {
                 format!("{}@{}:{}", profile.username, profile.host, profile.port)
             };
             let hover = if vault_locked {
-                format!("{}\n{}", app.lang.sidebar_vault_locked_hover, app.lang.sidebar_double_click_hint)
+                format!("{}\n{}", app.lang.t("sidebar.vault_locked_hover"), app.lang.t("sidebar.double_click_hint"))
             } else {
-                format!("{}@{}:{}\n{}", profile.username, profile.host, profile.port, app.lang.sidebar_double_click_hint)
+                format!("{}@{}:{}\n{}", profile.username, profile.host, profile.port, app.lang.t("sidebar.double_click_hint"))
             };
             let tags = profile.tags.clone();
 
@@ -138,17 +139,17 @@ pub fn render(app: &mut RustyBsshApp, ui: &mut Ui) {
                             if resp.double_clicked() { to_open = Some(i); }
                             // Menu contextuel (clic droit) sur la ligne du profil.
                             resp.context_menu(|ui| {
-                                if ui.button(ph::with_text(ph::PLUG, &app.lang.btn_connect)).clicked() {
+                                if ui.button(ph::with_text(ph::PLUG, &app.lang.t("btn.connect"))).clicked() {
                                     to_connect_direct = Some(i);
                                     ui.close_menu();
                                 }
                                 ui.separator();
-                                if ui.button(ph::with_text(ph::PENCIL, &app.lang.sidebar_edit_hint)).clicked() {
+                                if ui.button(ph::with_text(ph::PENCIL, &app.lang.t("sidebar.edit_hint"))).clicked() {
                                     to_edit = Some(i);
                                     ui.close_menu();
                                 }
                                 if ui.button(
-                                    ph::colored(ph::TRASH, &app.lang.btn_delete, 14.0, egui::Color32::from_rgb(220, 70, 70))
+                                    ph::colored(ph::TRASH, &app.lang.t("btn.delete"), 14.0, egui::Color32::from_rgb(220, 70, 70))
                                 ).clicked() {
                                     to_delete = Some(i);
                                     ui.close_menu();
@@ -169,10 +170,10 @@ pub fn render(app: &mut RustyBsshApp, ui: &mut Ui) {
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if ui.add(egui::Button::new(
                                 ph::rich(ph::TRASH, ph::SIZE).color(egui::Color32::from_rgb(220, 70, 70))
-                            )).on_hover_text(&app.lang.sidebar_delete_hint).clicked() {
+                            )).on_hover_text(app.lang.t("sidebar.delete_hint")).clicked() {
                                 to_delete = Some(i);
                             }
-                            if ui.small_button(ph::rich(ph::PENCIL, 14.0)).on_hover_text(&app.lang.sidebar_edit_hint).clicked() {
+                            if ui.small_button(ph::rich(ph::PENCIL, 14.0)).on_hover_text(app.lang.t("sidebar.edit_hint")).clicked() {
                                 to_edit = Some(i);
                             }
                         });
@@ -340,9 +341,9 @@ fn render_profile_dialog(app: &mut RustyBsshApp, ctx: &egui::Context) {
     let mut focus_next = false;
 
     let title = if profile.name.is_empty() {
-        app.lang.dlg_new_title.as_str()
+        app.lang.t("dlg.new_title")
     } else {
-        app.lang.dlg_edit_title.as_str()
+        app.lang.t("dlg.edit_title")
     };
     // true si ce profil a des données chiffrées dans vault.toml et que le vault est verrouillé.
     let needs_vault_unlock = app.vault.is_none()
@@ -362,18 +363,18 @@ fn render_profile_dialog(app: &mut RustyBsshApp, ctx: &egui::Context) {
                 ui.vertical_centered(|ui| {
                     ui.label(ph::rich(ph::LOCK, 32.0));
                     ui.add_space(4.0);
-                    ui.label(egui::RichText::new(&app.lang.dlg_vault_screen_title).strong());
-                    ui.label(egui::RichText::new(&app.lang.dlg_vault_screen_subtitle).small().weak());
+                    ui.label(egui::RichText::new(app.lang.t("dlg.vault_screen_title")).strong());
+                    ui.label(egui::RichText::new(app.lang.t("dlg.vault_screen_subtitle")).small().weak());
                 });
                 ui.add_space(12.0);
                 ui.separator();
                 ui.add_space(8.0);
                 ui.horizontal(|ui| {
-                    ui.label(&app.lang.dlg_vault_key_label);
+                    ui.label(app.lang.t("dlg.vault_key_label"));
                     let resp = ui.add(
                         egui::TextEdit::singleline(&mut vault_key_input)
                             .password(true)
-                            .hint_text(&app.lang.dlg_vault_key_hint)
+                            .hint_text(app.lang.t("dlg.vault_key_hint"))
                             .desired_width(200.0),
                     );
                     if resp.changed() { app.sidebar.vault_error = None; }
@@ -381,7 +382,7 @@ fn render_profile_dialog(app: &mut RustyBsshApp, ctx: &egui::Context) {
                         pending_unlock = true;
                     }
                     let can_unlock = !vault_key_input.is_empty();
-                    if ui.add_enabled(can_unlock, egui::Button::new(&app.lang.dlg_unlock_btn)).clicked() {
+                    if ui.add_enabled(can_unlock, egui::Button::new(app.lang.t("dlg.unlock_btn"))).clicked() {
                         pending_unlock = true;
                     }
                 });
@@ -394,7 +395,7 @@ fn render_profile_dialog(app: &mut RustyBsshApp, ctx: &egui::Context) {
                 ui.separator();
                 ui.add_space(6.0);
                 ui.horizontal(|ui| {
-                    if ui.button(&app.lang.dlg_cancel_btn).clicked() { action = DialogAction::Cancel; }
+                    if ui.button(app.lang.t("dlg.cancel_btn")).clicked() { action = DialogAction::Cancel; }
                 });
             } else {
                 // ── Vue complète : vault déverrouillé ou nouveau profil ────────
@@ -405,32 +406,32 @@ fn render_profile_dialog(app: &mut RustyBsshApp, ctx: &egui::Context) {
                     .num_columns(2)
                     .spacing([8.0, 8.0])
                     .show(ui, |ui| {
-                        ui.label(&app.lang.dlg_field_name);
+                        ui.label(app.lang.t("dlg.field_name"));
                         let resp = ui.text_edit_singleline(&mut profile.name)
-                            .on_hover_text(&app.lang.dlg_hint_name);
+                            .on_hover_text(app.lang.t("dlg.hint_name"));
                         // Entrée → passe au champ Hôte.
                         if focus_next { resp.request_focus(); focus_next = false; }
                         if enter_in(&resp, ui) { focus_next = true; }
                         ui.end_row();
 
-                        ui.label(&app.lang.dlg_field_host);
+                        ui.label(app.lang.t("dlg.field_host"));
                         ui.vertical(|ui| {
                             let resp = ui.add(
                                 egui::TextEdit::singleline(&mut profile.host)
-                                    .hint_text(&app.lang.dlg_hint_host),
-                            ).on_hover_text(&app.lang.dlg_hint_host);
+                                    .hint_text(app.lang.t("dlg.hint_host")),
+                            ).on_hover_text(app.lang.t("dlg.hint_host"));
                             if focus_next { resp.request_focus(); focus_next = false; }
                             // Entrée → passe au champ Port.
                             if enter_in(&resp, ui) { focus_next = true; }
                             if profile.host.is_empty() {
                                 ui.label(
-                                    ph::colored(ph::WARNING, &app.lang.sidebar_missing_host, 12.0, egui::Color32::from_rgb(240, 160, 40)),
+                                    ph::colored(ph::WARNING, &app.lang.t("sidebar.missing_host"), 12.0, egui::Color32::from_rgb(240, 160, 40)),
                                 );
                             }
                         });
                         ui.end_row();
 
-                        ui.label(&app.lang.dlg_field_port);
+                        ui.label(app.lang.t("dlg.field_port"));
                         let mut port_str = profile.port.to_string();
                         let resp = ui.add(
                             egui::TextEdit::singleline(&mut port_str).desired_width(60.0)
@@ -444,10 +445,10 @@ fn render_profile_dialog(app: &mut RustyBsshApp, ctx: &egui::Context) {
                         }
                         ui.end_row();
 
-                        ui.label(&app.lang.dlg_field_user);
+                        ui.label(app.lang.t("dlg.field_user"));
                         let resp = ui.add(
                             egui::TextEdit::singleline(&mut profile.username)
-                                .hint_text(&app.lang.dlg_hint_user),
+                                .hint_text(app.lang.t("dlg.hint_user")),
                         );
                         if focus_next { resp.request_focus(); focus_next = false; }
                         // Entrée → mot de passe si auth Password, sinon Connecter.
@@ -460,21 +461,21 @@ fn render_profile_dialog(app: &mut RustyBsshApp, ctx: &egui::Context) {
                         }
                         ui.end_row();
 
-                        ui.label(&app.lang.dlg_field_auth);
+                        ui.label(app.lang.t("dlg.field_auth"));
                         egui::ComboBox::new("auth_method_combo", "")
                             .selected_text(app.lang.auth_method(&profile.auth_method))
                             .show_ui(ui, |ui| {
                                 ui.selectable_value(
                                     &mut profile.auth_method, AuthMethod::Password,
-                                    &app.lang.dlg_auth_password,
+                                    app.lang.t("dlg.auth_password"),
                                 );
                                 ui.selectable_value(
                                     &mut profile.auth_method, AuthMethod::Agent,
-                                    &app.lang.dlg_auth_agent,
+                                    app.lang.t("dlg.auth_agent"),
                                 );
                                 if ui.selectable_label(
                                     matches!(profile.auth_method, AuthMethod::PublicKey { .. }),
-                                    &app.lang.dlg_auth_key,
+                                    app.lang.t("dlg.auth_key"),
                                 ).clicked() {
                                     profile.auth_method = AuthMethod::PublicKey {
                                         identity_file: format!(
@@ -489,15 +490,15 @@ fn render_profile_dialog(app: &mut RustyBsshApp, ctx: &egui::Context) {
                         if profile.auth_method.uses_secret() {
                             // Mot de passe, ou phrase secrète de la clé privée.
                             let is_key = matches!(profile.auth_method, AuthMethod::PublicKey { .. });
-                            ui.label(if is_key { &app.lang.dlg_field_passphrase } else { &app.lang.dlg_field_password });
+                            ui.label(if is_key { app.lang.t("dlg.field_passphrase") } else { app.lang.t("dlg.field_password") });
                             ui.vertical(|ui| {
                                 if app.sidebar.vault_password_loaded {
                                     ui.horizontal(|ui| {
                                         ui.label(
-                                            ph::colored(ph::CHECK, &app.lang.dlg_pw_loaded, 12.0, egui::Color32::from_rgb(80, 200, 80)),
+                                            ph::colored(ph::CHECK, &app.lang.t("dlg.pw_loaded"), 12.0, egui::Color32::from_rgb(80, 200, 80)),
                                         );
                                         // Efface le secret enregistré (effectif à la validation).
-                                        if ui.small_button(&app.lang.dlg_pw_clear).clicked() {
+                                        if ui.small_button(app.lang.t("dlg.pw_clear")).clicked() {
                                             app.sidebar.vault_password_loaded = false;
                                             app.sidebar.secret_clear = true;
                                             pending_password.clear();
@@ -506,11 +507,11 @@ fn render_profile_dialog(app: &mut RustyBsshApp, ctx: &egui::Context) {
                                 }
                                 let pw_hint = if app.sidebar.vault_password_loaded {
                                     // Points fixes : le secret n'est ni déchiffré ni mesuré.
-                                    crate::config::secret::SECRET_PLACEHOLDER
+                                    crate::config::secret::SECRET_PLACEHOLDER.to_string()
                                 } else if is_key {
-                                    app.lang.dlg_pw_hint_passphrase.as_str()
+                                    app.lang.t("dlg.pw_hint_passphrase")
                                 } else {
-                                    app.lang.dlg_pw_hint.as_str()
+                                    app.lang.t("dlg.pw_hint")
                                 };
                                 let resp = ui.add(
                                     egui::TextEdit::singleline(&mut pending_password)
@@ -530,22 +531,22 @@ fn render_profile_dialog(app: &mut RustyBsshApp, ctx: &egui::Context) {
                         // ce champ de clé maître pour chiffrer le profil dans le vault.
                         // Sans ce champ, les mots de passe ne peuvent pas être protégés.
                         // ══════════════════════════════════════════════════════════════
-                        ui.label(&app.lang.dlg_field_vault);
+                        ui.label(app.lang.t("dlg.field_vault"));
                         ui.vertical(|ui| {
                             if app.vault.as_ref().is_some_and(|v| v.is_local()) {
                                 // Profil non verrouillé : information non bloquante + verrouillage optionnel.
                                 ui.label(
-                                    ph::colored(ph::WARNING, &app.lang.vault_local_notice, 12.0, rusty_ui::tokens::WARNING),
+                                    ph::colored(ph::WARNING, &app.lang.t("vault.local_notice"), 12.0, rusty_ui::tokens::WARNING),
                                 );
                                 ui.horizontal(|ui| {
                                     ui.add(
                                         egui::TextEdit::singleline(&mut app.sidebar.master_set_input)
                                             .password(true)
-                                            .hint_text(&app.lang.dlg_vault_key_hint)
+                                            .hint_text(app.lang.t("dlg.vault_key_hint"))
                                             .desired_width(160.0),
                                     );
                                     let can = !app.sidebar.master_set_input.is_empty();
-                                    if ui.add_enabled(can, egui::Button::new(&app.lang.vault_local_set_btn)).clicked() {
+                                    if ui.add_enabled(can, egui::Button::new(app.lang.t("vault.local_set_btn"))).clicked() {
                                         pending_set_master = true;
                                     }
                                 });
@@ -554,19 +555,19 @@ fn render_profile_dialog(app: &mut RustyBsshApp, ctx: &egui::Context) {
                                 }
                             } else if app.vault.is_some() {
                                 ui.label(
-                                    ph::colored(ph::LOCK_OPEN, &app.lang.dlg_vault_unlocked, 12.0, egui::Color32::from_rgb(80, 200, 80)),
+                                    ph::colored(ph::LOCK_OPEN, &app.lang.t("dlg.vault_unlocked"), 12.0, egui::Color32::from_rgb(80, 200, 80)),
                                 );
                                 ui.label(
-                                    egui::RichText::new(&app.lang.dlg_vault_encrypt)
+                                    egui::RichText::new(app.lang.t("dlg.vault_encrypt"))
                                         .small()
                                         .weak(),
                                 );
                             } else {
                                 ui.label(
-                                    ph::colored(ph::LOCK, &app.lang.dlg_vault_locked, 12.0, rusty_ui::tokens::TEXT_MUTED),
+                                    ph::colored(ph::LOCK, &app.lang.t("dlg.vault_locked"), 12.0, rusty_ui::tokens::TEXT_MUTED),
                                 );
                                 ui.label(
-                                    egui::RichText::new(&app.lang.dlg_vault_required)
+                                    egui::RichText::new(app.lang.t("dlg.vault_required"))
                                         .small()
                                         .weak(),
                                 );
@@ -574,7 +575,7 @@ fn render_profile_dialog(app: &mut RustyBsshApp, ctx: &egui::Context) {
                                     let resp = ui.add(
                                         egui::TextEdit::singleline(&mut vault_key_input)
                                             .password(true)
-                                            .hint_text(&app.lang.dlg_vault_key_hint)
+                                            .hint_text(app.lang.t("dlg.vault_key_hint"))
                                             .desired_width(160.0),
                                     );
                                     if resp.changed() { app.sidebar.vault_error = None; }
@@ -583,7 +584,7 @@ fn render_profile_dialog(app: &mut RustyBsshApp, ctx: &egui::Context) {
                                     }
                                     let can_unlock = !vault_key_input.is_empty();
                                     if ui.add_enabled(can_unlock, egui::Button::new(
-                                        &app.lang.dlg_unlock_btn
+                                        app.lang.t("dlg.unlock_btn")
                                     )).clicked() {
                                         pending_unlock = true;
                                     }
@@ -598,12 +599,12 @@ fn render_profile_dialog(app: &mut RustyBsshApp, ctx: &egui::Context) {
                         ui.end_row();
 
                         if let AuthMethod::PublicKey { identity_file } = &mut profile.auth_method {
-                            ui.label(&app.lang.dlg_field_keyfile);
+                            ui.label(app.lang.t("dlg.field_keyfile"));
                             ui.horizontal(|ui| {
                                 ui.text_edit_singleline(identity_file);
-                                if ui.button(&app.lang.dlg_browse_btn).clicked() {
+                                if ui.button(app.lang.t("dlg.browse_btn")).clicked() {
                                     if let Some(p) = rfd::FileDialog::new()
-                                        .set_title(&app.lang.dlg_browse_title)
+                                        .set_title(app.lang.t("dlg.browse_title"))
                                         .pick_file()
                                     {
                                         *identity_file = p.to_string_lossy().into_owned();
@@ -613,10 +614,10 @@ fn render_profile_dialog(app: &mut RustyBsshApp, ctx: &egui::Context) {
                             ui.end_row();
                         }
 
-                        ui.label(&app.lang.dlg_field_tags);
+                        ui.label(app.lang.t("dlg.field_tags"));
                         let mut tags_str = profile.tags.join(", ");
                         if ui.text_edit_singleline(&mut tags_str)
-                            .on_hover_text(&app.lang.dlg_hint_tags)
+                            .on_hover_text(app.lang.t("dlg.hint_tags"))
                             .changed()
                         {
                             profile.tags = tags_str
@@ -627,17 +628,17 @@ fn render_profile_dialog(app: &mut RustyBsshApp, ctx: &egui::Context) {
                         }
                         ui.end_row();
 
-                        ui.label(&app.lang.dlg_field_jump);
+                        ui.label(app.lang.t("dlg.field_jump"));
                         let mut jump = profile.jump_host.clone().unwrap_or_default();
                         if ui.text_edit_singleline(&mut jump)
-                            .on_hover_text(&app.lang.dlg_hint_jump)
+                            .on_hover_text(app.lang.t("dlg.hint_jump"))
                             .changed()
                         {
                             profile.jump_host = if jump.is_empty() { None } else { Some(jump) };
                         }
                         ui.end_row();
 
-                        ui.label(&app.lang.dlg_field_timeout);
+                        ui.label(app.lang.t("dlg.field_timeout"));
                         ui.add(
                             egui::Slider::new(&mut profile.connection_timeout_secs, 5..=120)
                                 .suffix(" s"),
@@ -651,9 +652,9 @@ fn render_profile_dialog(app: &mut RustyBsshApp, ctx: &egui::Context) {
                 ui.add_space(6.0);
 
                 ui.horizontal(|ui| {
-                    if ui.button(&app.lang.dlg_save_btn).clicked()    { action = DialogAction::Save; }
-                    if ui.button(&app.lang.dlg_connect_btn).clicked() { action = DialogAction::Connect; }
-                    if ui.button(&app.lang.dlg_cancel_btn).clicked()  { action = DialogAction::Cancel; }
+                    if ui.button(app.lang.t("dlg.save_btn")).clicked()    { action = DialogAction::Save; }
+                    if ui.button(app.lang.t("dlg.connect_btn")).clicked() { action = DialogAction::Connect; }
+                    if ui.button(app.lang.t("dlg.cancel_btn")).clicked()  { action = DialogAction::Cancel; }
                 });
             }
         });
@@ -665,7 +666,7 @@ fn render_profile_dialog(app: &mut RustyBsshApp, ctx: &egui::Context) {
         let vault = Vault::new(vault_key_input.clone());
         match vault.master_key_ok() {
             Ok(MasterKeyCheck::Wrong) => {
-                app.sidebar.vault_error = Some(app.lang.vault_wrong_password.clone());
+                app.sidebar.vault_error = Some(app.lang.t("vault.wrong_password"));
             }
             _ => {
                 app.sidebar.vault_error = None;
@@ -807,12 +808,12 @@ fn ensure_vault(app: &mut RustyBsshApp) -> bool {
     // Coffre verrouillé non déverrouillé : enregistrer sans clé perdrait hôte et secret
     // sans prévenir, on demande donc la clé au lieu de continuer.
     if app.sidebar.vault_key_input.is_empty() {
-        app.sidebar.vault_error = Some(app.lang.dlg_vault_required.clone());
+        app.sidebar.vault_error = Some(app.lang.t("dlg.vault_required"));
         return false;
     }
     let vault = Vault::new(app.sidebar.vault_key_input.clone());
     if matches!(vault.master_key_ok(), Ok(MasterKeyCheck::Wrong)) {
-        app.sidebar.vault_error = Some(app.lang.vault_wrong_password.clone());
+        app.sidebar.vault_error = Some(app.lang.t("vault.wrong_password"));
         return false;
     }
     if let Err(e) = vault.migrate_if_needed() {

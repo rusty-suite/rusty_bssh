@@ -56,14 +56,14 @@ impl SnippetsState {
     pub fn new(lang: &Lang) -> Self {
         Self {
             snippets: vec![
-                Snippet::new(&lang.snip_default_ls,     "ls -lah"),
-                Snippet::new(&lang.snip_default_df,     "df -h"),
-                Snippet::new(&lang.snip_default_free,   "free -h"),
-                Snippet::new(&lang.snip_default_ps,     "ps aux --sort=-%cpu | head -20"),
-                Snippet::new(&lang.snip_default_syslog, "tail -f /var/log/syslog"),
-                Snippet::new(&lang.snip_default_ports,  "ss -tlnp"),
-                Snippet::new(&lang.snip_default_load,   "uptime && cat /proc/loadavg"),
-                Snippet::new(&lang.snip_default_net,    "ip addr show"),
+                Snippet::new(&lang.t("snip.default_ls"),     "ls -lah"),
+                Snippet::new(&lang.t("snip.default_df"),     "df -h"),
+                Snippet::new(&lang.t("snip.default_free"),   "free -h"),
+                Snippet::new(&lang.t("snip.default_ps"),     "ps aux --sort=-%cpu | head -20"),
+                Snippet::new(&lang.t("snip.default_syslog"), "tail -f /var/log/syslog"),
+                Snippet::new(&lang.t("snip.default_ports"),  "ss -tlnp"),
+                Snippet::new(&lang.t("snip.default_load"),   "uptime && cat /proc/loadavg"),
+                Snippet::new(&lang.t("snip.default_net"),    "ip addr show"),
             ],
             search: String::new(),
             editing: None,
@@ -77,13 +77,13 @@ impl SnippetsState {
 pub fn render(state: &mut SnippetsState, ui: &mut Ui, lang: &Lang) {
     // ── En-tête ───────────────────────────────────────────────────────────────
     ui.horizontal(|ui| {
-        ui.heading(&lang.shortcut_snippets);
+        ui.heading(lang.t("shortcut.snippets"));
         ui.label(
-            egui::RichText::new(Lang::fmt_n(&lang.snip_count, state.snippets.len()))
+            egui::RichText::new(crate::i18n::fmt_n(&lang.t("snip.count"), state.snippets.len()))
                 .small().weak(),
         );
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if ui.button(&lang.snip_new).clicked() {
+            if ui.button(lang.t("snip.new")).clicked() {
                 state.editing = Some(Snippet::new("", ""));
                 state.show_editor = true;
             }
@@ -95,7 +95,7 @@ pub fn render(state: &mut SnippetsState, ui: &mut Ui, lang: &Lang) {
     ui.horizontal(|ui| {
         ui.label(ph::rich(ph::MAGNIFYING_GLASS, ph::SIZE));
         ui.text_edit_singleline(&mut state.search)
-            .on_hover_text(&lang.snip_filter_hint);
+            .on_hover_text(lang.t("snip.filter_hint"));
     });
     ui.add_space(4.0);
 
@@ -141,13 +141,13 @@ pub fn render(state: &mut SnippetsState, ui: &mut Ui, lang: &Lang) {
                             ui.strong(&s.name);
 
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                if ui.small_button(ph::rich(ph::TRASH, 14.0)).on_hover_text(&lang.btn_delete).clicked() {
+                                if ui.small_button(ph::rich(ph::TRASH, 14.0)).on_hover_text(lang.t("btn.delete")).clicked() {
                                     to_delete = Some(i);
                                 }
-                                if ui.small_button(ph::rich(ph::PENCIL_SIMPLE, 14.0)).on_hover_text(&lang.sidebar_edit_hint).clicked() {
+                                if ui.small_button(ph::rich(ph::PENCIL_SIMPLE, 14.0)).on_hover_text(lang.t("sidebar.edit_hint")).clicked() {
                                     to_edit = Some(i);
                                 }
-                                let pin_label = if s.pinned { &lang.snip_unpin } else { &lang.snip_pin };
+                                let pin_label = if s.pinned { &lang.t("snip.unpin") } else { &lang.t("snip.pin") };
                                 if ui.small_button(pin_label).clicked() {
                                     to_pin = Some(i);
                                 }
@@ -176,7 +176,7 @@ pub fn render(state: &mut SnippetsState, ui: &mut Ui, lang: &Lang) {
                         }
 
                         // Bouton d'exécution.
-                        if ui.button(&lang.snip_send).clicked() {
+                        if ui.button(lang.t("snip.send")).clicked() {
                             // TODO: envoyer `s.command` vers la session SSH active
                             log::debug!("Snippet sélectionné : {}", s.command);
                         }
@@ -209,7 +209,7 @@ fn render_editor(state: &mut SnippetsState, ctx: &egui::Context, lang: &Lang) {
     let mut save   = false;
     let mut cancel = false;
 
-    let title = if snippet.name.is_empty() { &lang.snip_new_title } else { &lang.snip_edit_title };
+    let title = if snippet.name.is_empty() { &lang.t("snip.new_title") } else { &lang.t("snip.edit_title") };
 
     egui::Window::new(title)
         .default_size([420.0, 340.0])
@@ -219,27 +219,27 @@ fn render_editor(state: &mut SnippetsState, ctx: &egui::Context, lang: &Lang) {
                 .num_columns(2)
                 .spacing([8.0, 8.0])
                 .show(ui, |ui| {
-                    ui.label(&lang.dlg_field_name);
+                    ui.label(lang.t("dlg.field_name"));
                     ui.text_edit_singleline(&mut snippet.name);
                     ui.end_row();
 
-                    ui.label(&lang.snip_command);
+                    ui.label(lang.t("snip.command"));
                     ui.add(
                         egui::TextEdit::multiline(&mut snippet.command)
                             .font(egui::TextStyle::Monospace)
                             .desired_rows(3)
-                            .hint_text(&lang.snip_command_hint),
+                            .hint_text(lang.t("snip.command_hint")),
                     );
                     ui.end_row();
 
-                    ui.label(&lang.about_description);
+                    ui.label(lang.t("about.description"));
                     ui.text_edit_singleline(&mut snippet.description);
                     ui.end_row();
 
-                    ui.label(&lang.dlg_field_tags);
+                    ui.label(lang.t("dlg.field_tags"));
                     let mut tags_str = snippet.tags.join(", ");
                     if ui.text_edit_singleline(&mut tags_str)
-                        .on_hover_text(&lang.snip_tags_hint)
+                        .on_hover_text(lang.t("snip.tags_hint"))
                         .changed()
                     {
                         snippet.tags = tags_str
@@ -250,15 +250,15 @@ fn render_editor(state: &mut SnippetsState, ctx: &egui::Context, lang: &Lang) {
                     }
                     ui.end_row();
 
-                    ui.label(&lang.snip_pin_label);
-                    ui.checkbox(&mut snippet.pinned, &lang.snip_pin_check);
+                    ui.label(lang.t("snip.pin_label"));
+                    ui.checkbox(&mut snippet.pinned, lang.t("snip.pin_check"));
                     ui.end_row();
                 });
 
             ui.separator();
             ui.horizontal(|ui| {
-                if ui.button(&lang.dlg_save_btn).clicked() { save = true; }
-                if ui.button(&lang.dlg_cancel_btn).clicked() { cancel = true; }
+                if ui.button(lang.t("dlg.save_btn")).clicked() { save = true; }
+                if ui.button(lang.t("dlg.cancel_btn")).clicked() { cancel = true; }
             });
         });
 
